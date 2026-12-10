@@ -5,13 +5,17 @@ on:
     branches: [backend]
     paths:
       - "backend/**"
+      - "frontend/**"
       - "infra/**"
+      - "compose.yaml"
       - ".github/workflows/backend-ci.yml"
       - ".github/dependabot.yml"
   pull_request:
     paths:
       - "backend/**"
+      - "frontend/**"
       - "infra/**"
+      - "compose.yaml"
       - ".github/workflows/backend-ci.yml"
       - ".github/dependabot.yml"
   workflow_dispatch:
@@ -72,8 +76,10 @@ jobs:
 
       - name: Validate Docker Compose
         run: |
-          docker compose -f infra/compose.yaml --env-file infra/.env.example config > /dev/null
-          docker compose -f infra/compose.yaml --env-file infra/.env.example --profile mineru config > /dev/null
+          cp infra/.env.example infra/.env
+          cp backend/.env.example backend/.env
+          docker compose -f compose.yaml config > /dev/null
+          docker compose -f compose.yaml --profile mineru config > /dev/null
 
       - name: Build API image
         uses: docker/build-push-action@v7.4.0
