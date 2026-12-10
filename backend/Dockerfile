@@ -2,11 +2,25 @@ FROM python:3.13-slim
 
 COPY --from=ghcr.io/astral-sh/uv:0.12.5 /uv /uvx /bin/
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     PATH="/app/.venv/bin:$PATH"
+
+# Pull fixed Debian packages present in the base image (Trivy gates on HIGH).
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# Keep the system Python packages clean too; the app itself runs from .venv.
+RUN python -m pip install --no-cache-dir --upgrade \
+        "pip>=26.2.2" \
+        "setuptools>=78.1.1" \
+        "msgpack>=1.2.3" \
+        "urllib3>=2.8.0"
 
 WORKDIR /app
 
