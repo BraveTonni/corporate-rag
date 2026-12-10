@@ -1,7 +1,11 @@
+name: corporate-rag
+
 services:
   api:
     build:
-      context: .
+      context: ../backend
+      dockerfile: Dockerfile
+    image: corporate-rag-api:local
     init: true
     ports:
       - "${API_BIND:-127.0.0.1}:${API_PORT:-8000}:8000"
@@ -13,13 +17,13 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:5173","http://127.0.0.1:5173"]}
       KNOWLEDGE_DIR: /app/knowledge
       KNOWLEDGE_MAX_UPLOAD_BYTES: ${KNOWLEDGE_MAX_UPLOAD_BYTES:-52428800}
+      KNOWLEDGE_CHUNK_SIZE: ${KNOWLEDGE_CHUNK_SIZE:-1200}
+      KNOWLEDGE_CHUNK_OVERLAP: ${KNOWLEDGE_CHUNK_OVERLAP:-200}
       MINERU_API_URL: http://mineru:8000
       MINERU_API_KEY: ${MINERU_API_KEY:-}
       MINERU_TIER: ${MINERU_TIER:-}
       MINERU_TIMEOUT_SECONDS: ${MINERU_TIMEOUT_SECONDS:-900}
       MINERU_POLL_INTERVAL_SECONDS: ${MINERU_POLL_INTERVAL_SECONDS:-2}
-      KNOWLEDGE_CHUNK_SIZE: ${KNOWLEDGE_CHUNK_SIZE:-1200}
-      KNOWLEDGE_CHUNK_OVERLAP: ${KNOWLEDGE_CHUNK_OVERLAP:-200}
       RAG_TOP_K: ${RAG_TOP_K:-8}
       RAG_MAX_CHUNKS_PER_DOCUMENT: ${RAG_MAX_CHUNKS_PER_DOCUMENT:-3}
       RAG_MIN_SCORE: ${RAG_MIN_SCORE:-0.01}
@@ -30,7 +34,7 @@ services:
       LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0.1}
       LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-1200}
     volumes:
-      - ./knowledge:/app/knowledge
+      - ../backend/knowledge:/app/knowledge
     depends_on:
       db:
         condition: service_healthy
@@ -46,8 +50,30 @@ services:
       start_period: 10s
     restart: unless-stopped
 
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-hackathon}
+    volumes:
+      - ./db/data/pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-hackathon}"
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
   mineru:
-    image: ${MINERU_IMAGE:-mineru:4}
+    build:
+      context: ./mineru
+      args:
+        MINERU_VERSION: ${MINERU_VERSION:-4.4.3}
+    image: ${MINERU_IMAGE:-corporate-rag-mineru:4.4.3}
     profiles: ["mineru"]
     entrypoint: ["mineru-kit"]
     command:
@@ -79,23 +105,3 @@ services:
               count: all
               capabilities: [gpu]
     restart: unless-stopped
-
-  db:
-    image: postgres:17-alpine
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      POSTGRES_DB: ${POSTGRES_DB:-hackathon}
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test:
-        - CMD-SHELL
-        - "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-hackathon}"
-      interval: 5s
-      timeout: 5s
-      retries: 10
-    restart: unless-stopped
-
-volumes:
-  postgres_data:

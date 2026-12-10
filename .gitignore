@@ -1,0 +1,6 @@
+.env
+.env.*
+!.env.example
+infra/db/data/pgdata/
+infra/db/backup.sql
+infra/db/*.dump
