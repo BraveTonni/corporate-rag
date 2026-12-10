@@ -5,10 +5,12 @@ Dockerfile API остаётся в `backend/`, потому что его build 
 
 ```text
 infra/
-├── compose.yaml          # API + PostgreSQL + MinerU
+├── compose.yaml          # API + PostgreSQL + SeaweedFS S3 + MinerU
 ├── .env.example          # переменные Docker-окружения (без секретов)
 ├── mineru/
 │   └── Dockerfile        # self-contained MinerU 4.x + модели
+├── seaweedfs/
+│   └── data/             # данные S3, не коммитятся
 └── db/
     ├── data/             # PGDATA (data/pgdata), создаётся Docker, не коммитится
     └── init/             # SQL-бутстрап PostgreSQL
@@ -23,6 +25,7 @@ docker compose up --build
 ```
 
 API: <http://localhost:8000>, Swagger: <http://localhost:8000/docs>.
+S3 endpoint SeaweedFS: <http://localhost:8333>; bucket и ключи задаются в `.env`.
 
 С MinerU (нужен NVIDIA GPU и NVIDIA Container Toolkit):
 
@@ -58,6 +61,24 @@ docker compose exec -T db pg_dump -U postgres -d hackathon > db\backup.sql
 
 Если в `.env` изменены `POSTGRES_USER`/`POSTGRES_DB`, подставьте их в команду.
 
+## S3 и SeaweedFS
+
+SeaweedFS запускается как обычный сервис `seaweedfs` и предоставляет S3 API на
+порту 8333. `weed mini` при старте создаёт bucket `S3_BUCKET` и использует
+`S3_ACCESS_KEY`/`S3_SECRET_KEY` из `.env`. Данные лежат в
+`infra/seaweedfs/data/` (не коммитятся).
+
+API использует S3 как durable-хранилище исходников и архивов MinerU:
+
+```text
+external/<enterprise>/<hash>_<file>     # исходные документы
+processed/<document_id>/mineru.zip      # архив результатов MinerU
+```
+
+Локальный `backend/knowledge` остаётся рабочим кэшем: если исходник пропал
+локально, backend восстанавливает его из S3 перед обработкой. Для локального
+запуска без Docker S3 выключен (`S3_ENABLED=false`); в compose он включён.
+
 ## MinerU
 
 `infra/mineru/Dockerfile` собирает образ из официального `vllm/vllm-openai` и
@@ -77,5 +98,5 @@ docker compose --profile mineru up
 ## Переменные
 
 Скопируйте `.env.example` в `.env`; файл `.env` не коммитится. Секреты LLM
-(`LLM_API_KEY`) и пароль PostgreSQL задаются только в окружении. Смените
-`POSTGRES_PASSWORD` перед shared-развёртыванием.
+(`LLM_API_KEY`), ключи S3 и пароль PostgreSQL задаются только в окружении. Смените
+`POSTGRES_PASSWORD` и `S3_SECRET_KEY` перед shared-развёртыванием.
