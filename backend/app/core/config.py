@@ -51,6 +51,14 @@ class Settings(BaseSettings):
         le=500 * 1024 * 1024,
     )
 
+    # S3-compatible object storage (SeaweedFS in Docker Compose).
+    s3_enabled: bool = False
+    s3_endpoint_url: str | None = "http://localhost:8333"
+    s3_access_key: str | None = None
+    s3_secret_key: str | None = None
+    s3_bucket: str = "corporate-rag"
+    s3_region: str = "us-east-1"
+
     # Retrieval-augmented generation.
     rag_top_k: int = Field(default=8, ge=1, le=30)
     rag_max_chunks_per_document: int = Field(default=3, ge=1, le=10)
@@ -66,6 +74,9 @@ class Settings(BaseSettings):
         "mineru_api_url",
         "mineru_api_key",
         "mineru_tier",
+        "s3_endpoint_url",
+        "s3_access_key",
+        "s3_secret_key",
         "llm_base_url",
         "llm_api_key",
         "llm_model",
@@ -83,6 +94,19 @@ class Settings(BaseSettings):
     def validate_chunking(self) -> "Settings":
         if self.knowledge_chunk_overlap >= self.knowledge_chunk_size:
             raise ValueError("KNOWLEDGE_CHUNK_OVERLAP must be smaller than KNOWLEDGE_CHUNK_SIZE")
+        if self.s3_enabled:
+            missing = [
+                name
+                for name, value in (
+                    ("S3_ENDPOINT_URL", self.s3_endpoint_url),
+                    ("S3_ACCESS_KEY", self.s3_access_key),
+                    ("S3_SECRET_KEY", self.s3_secret_key),
+                    ("S3_BUCKET", self.s3_bucket),
+                )
+                if not value
+            ]
+            if missing:
+                raise ValueError(f"Missing S3 settings: {', '.join(missing)}")
         return self
 
 

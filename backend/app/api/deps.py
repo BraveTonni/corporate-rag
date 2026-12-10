@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.db.session import get_session
 from app.integrations.llm import LLMClient
+from app.integrations.s3 import S3ObjectStorage, get_configured_s3_storage
 from app.knowledge.storage import KnowledgeStorage
 from app.repositories.knowledge import KnowledgeRepository
 from app.services.knowledge import KnowledgeDocumentService
@@ -27,15 +28,25 @@ def get_knowledge_storage() -> KnowledgeStorage:
 KnowledgeStorageDep = Annotated[KnowledgeStorage, Depends(get_knowledge_storage)]
 
 
+def get_s3_storage() -> S3ObjectStorage | None:
+    """Return the configured S3 storage or None when object storage is disabled."""
+    return get_configured_s3_storage()
+
+
+S3StorageDep = Annotated[S3ObjectStorage | None, Depends(get_s3_storage)]
+
+
 def get_knowledge_document_service(
     session: SessionDep,
     storage: KnowledgeStorageDep,
+    s3: S3StorageDep,
 ) -> KnowledgeDocumentService:
     """Build the knowledge document service."""
     return KnowledgeDocumentService(
         repository=KnowledgeRepository(session),
         session=session,
         storage=storage,
+        s3=s3,
     )
 
 
