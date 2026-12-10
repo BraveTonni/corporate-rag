@@ -1,0 +1,229 @@
+"""Tests for the OpenAI-compatible LLM client using ``httpx.MockTransport``."""
+
+import json
+from collections.abc import Callable
+
+import httpx
+import pytest
+
+from app.integrations.llm import (
+    LLMClient,
+    LLMError,
+    LLMNotConfiguredError,
+    LLMResponseError,
+    LLMTimeoutError,
+)
+
+BASE_URL = "https://llm.example.com/v1"
+API_KEY = "secret-api-key"
+MODEL = "test-model"
+
+Handler = Callable[[httpx.Request], httpx.Response]
+
+
+def _client(
+    handler: Handler,
+    *,
+    base_url: str | None = BASE_URL,
+    api_key: str | None = API_KEY,
+    model: str | None = MODEL,
+) -> LLMClient:
+    return LLMClient(
+        base_url=base_url,
+        api_key=api_key,
+        model=model,
+        transport=httpx.MockTransport(handler),
+    )
+
+
+def _success_handler(
+    captured: list[httpx.Request] | None = None, content: str = "Ответ"
+) -> Handler:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if captured is not None:
+            captured.append(request)
+        return httpx.Response(200, json={"choices": [{"message": {"content": content}}]})
+
+    return handler
+
+
+async def test_complete_sends_openai_payload_and_returns_content() -> None:
+    # Arrange
+    captured: list[httpx.Request] = []
+    client = _client(_success_handler(captured, content="Ответ модели"))
+    assert client.is_configured is True
+
+    # Act
+    result = await client.complete("Системный промпт", "Вопрос пользователя")
+
+    # Assert
+    assert result == "Ответ модели"
+    assert len(captured) == 1
+    request = captured[0]
+    assert request.method == "POST"
+    assert str(request.url) == f"{BASE_URL}/chat/completions"
+    assert request.headers["authorization"] == f"Bearer {API_KEY}"
+    assert request.headers["content-type"] == "application/json"
+    assert json.loads(request.content) == {
+        "model": MODEL,
+        "messages": [
+            {"role": "system", "content": "Системный промпт"},
+            {"role": "user", "content": "Вопрос пользователя"},
+        ],
+        "temperature": 0.1,
+        "max_tokens": 1200,
+    }
+
+
+@pytest.mark.parametrize("api_key", [None, ""])
+async def test_complete_without_api_key_sends_no_authorization(api_key: str | None) -> None:
+    # Arrange
+    captured: list[httpx.Request] = []
+    client = _client(_success_handler(captured), api_key=api_key)
+
+    # Act
+    result = await client.complete("system", "user")
+
+    # Assert
+    assert result == "Ответ"
+    assert "authorization" not in captured[0].headers
+
+
+@pytest.mark.parametrize(
+    ("base_url", "model"),
+    [
+        (None, MODEL),
+        ("", MODEL),
+        ("   ", MODEL),
+        (BASE_URL, None),
+        (BASE_URL, ""),
+    ],
+)
+async def test_not_configured_client_raises_without_sending_request(
+    base_url: str | None, model: str | None
+) -> None:
+    # Arrange
+    captured: list[httpx.Request] = []
+    client = _client(_success_handler(captured), base_url=base_url, model=model)
+    assert client.is_configured is False
+
+    # Act
+    with pytest.raises(LLMNotConfiguredError):
+        await client.complete("system", "user")
+
+    # Assert
+    assert captured == []
+
+
+async def test_timeout_raises_timeout_error_with_safe_message() -> None:
+    # Arrange
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("upstream timeout details", request=request)
+
+    client = _client(handler)
+
+    # Act
+    with pytest.raises(LLMTimeoutError) as excinfo:
+        await client.complete("system", "user")
+
+    # Assert
+    message = str(excinfo.value)
+    assert "upstream timeout details" not in message
+    assert API_KEY not in message
+
+
+@pytest.mark.parametrize("status_code", [429, 500])
+async def test_http_error_raises_llm_error_without_response_body(status_code: int) -> None:
+    # Arrange
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            status_code,
+            json={"error": {"message": f"provider rejected key {API_KEY}, body details"}},
+        )
+
+    client = _client(handler)
+
+    # Act
+    with pytest.raises(LLMError) as excinfo:
+        await client.complete("system", "user")
+
+    # Assert
+    error = excinfo.value
+    assert type(error) is LLMError
+    message = str(error)
+    assert str(status_code) in message
+    assert API_KEY not in message
+    assert "provider rejected key" not in message
+
+
+async def test_malformed_json_raises_response_error() -> None:
+    # Arrange
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, text="<html>not a json payload</html>")
+
+    client = _client(handler)
+
+    # Act
+    with pytest.raises(LLMResponseError):
+        await client.complete("system", "user")
+
+    # Assert
+    # pytest.raises above is the check: malformed JSON must not be accepted.
+
+
+@pytest.mark.parametrize("content", ["", "   "])
+async def test_empty_content_raises_response_error(content: str) -> None:
+    # Arrange
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"choices": [{"message": {"content": content}}]})
+
+    client = _client(handler)
+
+    # Act
+    with pytest.raises(LLMResponseError):
+        await client.complete("system", "user")
+
+    # Assert
+    # pytest.raises above is the check: blank content must be rejected.
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {},
+        {"choices": []},
+        {"choices": [{}]},
+        {"choices": [{"message": "not a mapping"}]},
+        {"choices": [{"message": {}}]},
+        {"choices": [{"message": {"content": None}}]},
+    ],
+)
+async def test_missing_or_invalid_choices_raise_response_error(payload: object) -> None:
+    # Arrange
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=payload)
+
+    client = _client(handler)
+
+    # Act
+    with pytest.raises(LLMResponseError):
+        await client.complete("system", "user")
+
+    # Assert
+    # pytest.raises above is the check: an invalid choices payload must not pass.
+
+
+async def test_base_url_with_chat_completions_suffix_is_not_duplicated() -> None:
+    # Arrange
+    captured: list[httpx.Request] = []
+    client = _client(
+        _success_handler(captured),
+        base_url=f"{BASE_URL}/chat/completions/",
+    )
+
+    # Act
+    result = await client.complete("system", "user")
+
+    # Assert
+    assert result == "Ответ"
+    assert str(captured[0].url) == f"{BASE_URL}/chat/completions"
