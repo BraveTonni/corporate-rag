@@ -5,10 +5,12 @@ on:
     branches: [backend]
     paths:
       - "backend/**"
+      - "infra/**"
       - ".github/workflows/backend-ci.yml"
   pull_request:
     paths:
       - "backend/**"
+      - "infra/**"
       - ".github/workflows/backend-ci.yml"
   workflow_dispatch:
 
@@ -64,8 +66,9 @@ jobs:
         uses: docker/setup-buildx-action@v4
 
       - name: Validate Docker Compose
-        working-directory: backend
-        run: docker compose config > /dev/null
+        run: |
+          docker compose -f infra/compose.yaml config > /dev/null
+          docker compose -f infra/compose.yaml --profile mineru config > /dev/null
 
       - name: Build API image
         uses: docker/build-push-action@v7
@@ -92,7 +95,7 @@ jobs:
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: config
-          scan-ref: backend
+          scan-ref: .
           format: table
           exit-code: "0"
           severity: "CRITICAL,HIGH"
