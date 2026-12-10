@@ -1,0 +1,131 @@
+# RAG Studio — фронтенд прототипа RAG-системы
+
+Веб-интерфейс чата «вопрос — ответ» по документам **отдельных предприятий и группы компаний**: поиск по базе знаний, стриминг ответа, кликабельные цитаты на фрагменты, состояния обработки запроса и индексации, настройки поиска и генерации.
+
+Это **база и прототип**: бэкенд (распознавание документов, эмбеддинги, вызов модели) подключается позже. Весь слой данных изолирован в [`lib/api.ts`](lib/api.ts), поэтому замена мок-движка на реальные эндпоинты не трогает компоненты.
+
+## Стек
+
+| Технология                      | Версия | Роль                                                                                                  |
+| ------------------------------- | ------ | ----------------------------------------------------------------------------------------------------- |
+| Next.js (App Router, Turbopack) | 16.5.1 | каркас, маршрутизация, SSR                                                                            |
+| React                           | 19.3.1 | UI                                                                                                    |
+| TypeScript                      | 5.9    | строгая типизация                                                                                     |
+| TailwindCSS                     | 4.3.5  | утилиты и токены дизайна (CSS-конфиг, без `tailwind.config`)                                          |
+| HeroUI (бывший NextUI)          | 3.2.9  | Button, Select, Drawer, Modal, AlertDialog, Slider, Switch, ProgressBar, Toast, Tooltip, ScrollShadow |
+| lucide-react                    | 1.90.0 | иконки                                                                                                |
+| react-markdown + remark-gfm     | 10 / 4 | рендер ответов                                                                                        |
+
+## Запуск
+
+```powershell
+cd frontend
+npm install
+npm run dev        # http://localhost:3000
+npm run typecheck  # проверка типов
+npm run build      # production-сборка
+```
+
+## Качество кода
+
+Строгая проверка: `tsc` с `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` и другими жёсткими флагами, ESLint 10 (Next core-web-vitals + typescript-eslint + правила React Compiler), Prettier 3 с сортировкой Tailwind-классов. Один вход для всего:
+
+```powershell
+npm run check         # typecheck + lint + format:check
+npm run lint:fix      # автоисправления ESLint
+npm run format        # Prettier
+```
+
+CI (`.github/workflows/frontend.yml`) прогоняет typecheck, lint, format:check и build на каждый push/PR. Детали политики, найденные проблемы и конвенции — в [`notes/09-quality.md`](notes/09-quality.md).
+
+## Docker
+
+Две вариации в одном мультистейдж-`Dockerfile` (последняя стадия — production) и `docker-compose.yml` с профилями:
+
+```powershell
+docker build --target prod -t rag-frontend:prod .
+docker build --target dev -t rag-frontend:dev .
+docker compose --profile dev up --build      # hot reload, http://localhost:3000
+docker compose --profile prod up --build     # production-образ
+```
+
+`prod`: `node:22-alpine`, standalone-сборка, non-root пользователь, healthcheck. `dev`: bind mount и polling для hot reload на Windows. Подробности и чек-лист — [`notes/11-docker.md`](notes/11-docker.md). Docker на машине не установлен, поэтому образы не собирались; `next build` с `output: "standalone"` проверен локально.
+
+## Экраны
+
+| Маршрут         | Экран       | Что умеет                                                                                                                                                       |
+| --------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`             | Чат         | вопрос на русском, стрим фаз `поиск → переранжирование → генерация`, Stop/Esc, Retry, копирование, оценка ответа, панель источников, честный отказ «нет ответа» |
+| `/sources`      | База знаний | загрузка drag&drop, очередь индексации с прогрессом, поиск и фильтры, переиндексация, удаление с подтверждением                                                 |
+| `/sources/[id]` | Документ    | метаданные, фрагменты с поиском, подсветка цитируемого чанка по `?chunk=`, повтор ошибки                                                                        |
+| `/settings`     | Настройки   | пресеты, top-K, порог, rerank, chunk size/overlap, модель, temperature, max tokens, системный промпт, опасная зона                                              |
+
+Область данных переключается в шапке: **Группа компаний** (поиск по всем предприятиям) или конкретное предприятие (только его документы). Предприятие указывается у каждого документа и в каждой цитате.
+
+## Демо-сценарий (3 минуты)
+
+1. `/` → «Какая выручка группы в Q3 2025 и что её снизило?» → стрим, чипы `[1] [2]`, панель источников.
+2. Клик по чипу → документ открылся на подсвеченном фрагменте.
+3. Переключить область на «Нефрит-Север» → вопрос про добычу → ответ только по документам предприятия.
+4. Спросить «Какая погода завтра в Париже?» → честный отказ и near-miss вместо галлюцинации.
+5. `/sources` → загрузить `.md` → очередь и прогресс до «Готов», документ сразу находится поиском.
+6. `/settings` → пресет «Точный» → ответ становится короче и строже (порог 0.55, top-K 3).
+
+## Как устроено
+
+```
+app/            маршруты, globals.css, провайдеры, тема без мигания
+components/
+  shell/        AppShell, Sidebar, TopBar, ScopePicker, ThemeToggle, NavItem
+  chat/         ChatView, MessageList, Message, Answer, Citation, Composer, StatusLine, SourcesPanel
+  sources/      SourcesView, UploadZone, SourceRow, IngestPanel, StatusBadge, DeleteDialog
+  document/     DocumentView, ChunkList, MetaGrid
+  settings/     SettingsView, PresetPicker, ParamSlider, Section, DangerZone
+hooks/          useMedia
+lib/
+  types.ts      доменные типы (Doc, Chunk, Cite, Message, Thread, Settings, SeedEntry)
+  config.ts     пресеты, предприятия, дефолтные настройки, модели
+  api.ts        ФАСАД: чтение файла, нарезка, поиск+ответ, стрим — единственная точка замены на бэкенд
+  store.tsx     React Context + useReducer + persist в localStorage
+  reducer.ts    чистые переходы состояния
+  ingest.ts     загрузка и переиндексация документов
+  text.ts       нормализация, стеммер, токенайзер, предложения
+  search.ts     BM25-подобный поиск, порог, rerank, near-miss
+  answer.ts     выбор предложений и вставка маркеров цитат
+  stages.ts     асинхронный генератор событий стрима (фазы/токены/мета)
+  chunks.ts     нарезка на фрагменты, документ из SeedEntry
+  corpus.ts     демо-корпус: 9 документов по 3 предприятиям + группа
+  seed.ts       сборка документов корпуса, seed_* идентификаторы
+  scope.ts      фильтрация по области, названия предприятий
+  suggest.ts    подсказки вопросов под выбранную область
+```
+
+Правила кода: без комментариев, функции 5–25 строк, имена в одно-два слова, один компонент — один файл, данные появляются только через `lib/`, компоненты не ходят в сеть сами.
+
+## Тема
+
+Вся палитра, слои, акценты и анимации — в одном файле [`app/tokens.css`](app/tokens.css): две темы (тёмная по умолчанию, светлая), четыре слоя поверхностей, статусные цвета, пружинные кривые (`--ease-spring`) и утилиты `animate-rise`, `animate-fade`, `spring-press`, `spring-lift`. Компоненты используют только токены — ни одного `#hex`, `oklch()` или `bg-white` в `.tsx`. Подробный разбор палитры и правил — [`notes/07-theming.md`](notes/07-theming.md).
+
+Переключение: кнопка в шапке, цикл `light → dark → system`, выбор хранится в `localStorage`, тема применяется до первой отрисовки без мигания.
+
+## Мок-движок: что честно, а что имитация
+
+- **Реально:** нарезка `.md/.txt` на фрагменты, лексический поиск с IDF, порог релевантности, переранжирование, выбор предложений, вставка цитат, честный отказ при нулевой релевантности, фильтрация по предприятию.
+- **Имитация:** очередь индексации с задержками, стриминг токенов, латентность. Контракт событий (`phase → cites → token → done`) совпадает с будущим SSE.
+- **Ограничение:** поиск лексический, поэтому синонимы и перефразирования понимает хуже, чем эмбеддинги. PDF и DOCX принимаются, но в демо-режиме дают понятную ошибку «нужен серверный парсер».
+
+## Подключение бэкенда
+
+1. Реализовать эндпоинты по контракту [`notes/06-backend-contract.md`](notes/06-backend-contract.md).
+2. Заменить тела функций в [`lib/api.ts`](lib/api.ts) на `fetch`/`EventSource`-совместимый клиент; сигнатуры сохранить.
+3. Убрать `lib/seed.ts` из `restore()`/`initialState` и загружать документы с сервера.
+4. Настроить `NEXT_PUBLIC_API_URL`, отключить persist в `lib/store.tsx`.
+5. В `lib/stages.ts` заменить имитацию на чтение `ReadableStream` из `POST /api/chat`.
+
+Бэкенд уже реализован (FastAPI, MinerU, BM25, DeepSeek). Фактический API, маппинг полей и разрывы, которые нужно закрыть вдвоём (групповой режим, SSE-стриминг, справочник предприятий, chunks-endpoint), — в [`notes/12-backend-integration.md`](notes/12-backend-integration.md). Пока по умолчанию работает мок-режим, переключение — через адаптер `lib/api.ts`.
+
+## Анализ и план
+
+Вся аналитика — в [`notes/`](notes/): базовый функционал RAG, разбор 12 продуктов, UX-паттерны и информационная архитектура, стек и грабли HeroUI v3, справочник API компонентов, итоговый план [`notes/PLAN.md`](notes/PLAN.md) и контракт бэкенда.
+
+Статус по ТЗ — в [`notes/08-compliance.md`](notes/08-compliance.md): фронтенд-периметр, что закрыто, что ждёт бэкенд и что можно доделать до него. Строгие проверки кода — [`notes/09-quality.md`](notes/09-quality.md), порядок merge с backend — [`notes/10-merge.md`](notes/10-merge.md), контейнеры — [`notes/11-docker.md`](notes/11-docker.md).
