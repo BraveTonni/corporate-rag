@@ -95,8 +95,23 @@ docker compose --profile mineru up
 Для внешнего MinerU API уберите профиль `mineru` и переопределите `MINERU_API_URL`
 в `environment` сервиса `api` в `compose.yaml`.
 
+## DeepSeek
+
+RAG использует DeepSeek через OpenAI-compatible API:
+
+```dotenv
+LLM_BASE_URL=https://api.deepseek.com/v1
+LLM_MODEL=deepseek-chat
+LLM_API_KEY=
+```
+
+`LLM_API_KEY` выдаётся отдельно и указывается только в `infra/.env` (или в
+`backend/.env` для локального запуска). В git ключ не попадает.
+
 ## Переменные
 
-Скопируйте `.env.example` в `.env`; файл `.env` не коммитится. Секреты LLM
-(`LLM_API_KEY`), ключи S3 и пароль PostgreSQL задаются только в окружении. Смените
-`POSTGRES_PASSWORD` и `S3_SECRET_KEY` перед shared-развёртыванием.
+Compose не содержит fallback-значений для настроек: все переменные
+(`COMPOSE_PROJECT_NAME`, образы, порты, БД, S3, MinerU, DeepSeek, RAG) описаны в
+`.env.example`. Скопируйте `.env.example` в `.env`; файл `.env` не коммитится.
+Секреты LLM (`LLM_API_KEY`), ключи S3 и пароль PostgreSQL задаются только в
+окружении. Смените `POSTGRES_PASSWORD` и `S3_SECRET_KEY` перед shared-развёртыванием.

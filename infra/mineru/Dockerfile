@@ -5,7 +5,8 @@
 #
 # The image is based on the official vLLM image and downloads MinerU models
 # during build, so runtime does not fetch model weights from the network.
-FROM vllm/vllm-openai:v0.30.0
+ARG MINERU_BASE_IMAGE=vllm/vllm-openai:v0.30.0
+FROM ${MINERU_BASE_IMAGE}
 
 ARG MINERU_VERSION=4.4.3
 

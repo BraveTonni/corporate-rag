@@ -67,8 +67,8 @@ jobs:
 
       - name: Validate Docker Compose
         run: |
-          docker compose -f infra/compose.yaml config > /dev/null
-          docker compose -f infra/compose.yaml --profile mineru config > /dev/null
+          docker compose -f infra/compose.yaml --env-file infra/.env.example config > /dev/null
+          docker compose -f infra/compose.yaml --env-file infra/.env.example --profile mineru config > /dev/null
 
       - name: Build API image
         uses: docker/build-push-action@v7
