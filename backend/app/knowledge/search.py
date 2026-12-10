@@ -9,6 +9,7 @@ import re
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Protocol, cast
 
 import snowballstemmer
 
@@ -16,8 +17,19 @@ import snowballstemmer
 _WORD_RE = re.compile(r"[^\W_]+")
 _CYRILLIC_RE = re.compile(r"[а-я]")
 
-_RU_STEMMER = snowballstemmer.stemmer("russian")
-_EN_STEMMER = snowballstemmer.stemmer("english")
+
+class _Stemmer(Protocol):
+    def stemWord(self, word: str) -> str: ...
+
+
+_RU_STEMMER = cast(
+    _Stemmer,
+    snowballstemmer.stemmer("russian"),  # pyright: ignore[reportUnknownMemberType]
+)
+_EN_STEMMER = cast(
+    _Stemmer,
+    snowballstemmer.stemmer("english"),  # pyright: ignore[reportUnknownMemberType]
+)
 
 _RU_STOP_WORDS = frozenset(
     """

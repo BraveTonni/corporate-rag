@@ -1,5 +1,8 @@
 """S3-compatible object storage used as durable knowledge artifact storage."""
 
+# boto3 is untyped; dynamic client payloads are validated at the boundaries.
+# pyright: reportUnknownArgumentType=false, reportUnknownMemberType=false, reportUnknownVariableType=false
+
 from functools import lru_cache
 from typing import Any
 

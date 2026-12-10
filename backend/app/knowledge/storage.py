@@ -202,8 +202,6 @@ class KnowledgeStorage:
 
     def processed_dir_for(self, document_id: int) -> Path:
         """Return ``processed/{document_id}`` for a persisted document."""
-        if isinstance(document_id, bool) or not isinstance(document_id, int):
-            raise KnowledgeStorageError("Document id must be an integer")
         if document_id < 1:
             raise KnowledgeStorageError("Document id must be positive")
         return self.processed_dir / str(document_id)

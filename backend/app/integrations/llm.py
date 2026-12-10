@@ -5,6 +5,8 @@ safe to show to API clients: they may contain an HTTP status code but never the
 provider response body, request URL or credentials.
 """
 
+from typing import cast
+
 import httpx
 
 __all__ = [
@@ -111,20 +113,30 @@ class LLMClient:
     @staticmethod
     def _extract_content(response: httpx.Response) -> str:
         try:
-            data = response.json()
+            raw: object = response.json()
         except ValueError as exc:
             raise LLMResponseError("LLM response is not valid JSON") from exc
 
-        choices = data.get("choices") if isinstance(data, dict) else None
+        if not isinstance(raw, dict):
+            raise LLMResponseError("LLM response is not a JSON object")
+        data = cast(dict[str, object], raw)
+
+        choices = data.get("choices")
         if not isinstance(choices, list) or not choices:
             raise LLMResponseError("LLM response does not contain choices")
+        choices_list = cast(list[object], choices)
 
-        first_choice = choices[0]
-        message = first_choice.get("message") if isinstance(first_choice, dict) else None
+        first_choice = choices_list[0]
+        if not isinstance(first_choice, dict):
+            raise LLMResponseError("LLM response contains an invalid choice")
+        choice = cast(dict[str, object], first_choice)
+
+        message = choice.get("message")
         if not isinstance(message, dict):
             raise LLMResponseError("LLM response does not contain a message")
+        message_data = cast(dict[str, object], message)
 
-        content = message.get("content")
+        content = message_data.get("content")
         if not isinstance(content, str) or not content.strip():
             raise LLMResponseError("LLM response content is empty or invalid")
 
