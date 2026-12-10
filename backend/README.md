@@ -294,12 +294,15 @@ Docker-переменные (`POSTGRES_*`, `API_BIND`, `API_PORT`, `MINERU_*`, `
 
 ```powershell
 uv run pytest
+uv run pyright
 uv run ruff check .
 uv run ruff format --check .
 ```
 
-Тесты используют отдельную in-memory SQLite, временный каталог knowledge и
-подменяют MinerU/LLM, поэтому не ходят в сеть и не затрагивают реальные данные.
+Pyright работает в строгом режиме (`typeCheckingMode = "strict"`, каталог `app`),
+Ruff включает правила PEP8 (`E`, `W`, `E501`). Тесты используют отдельную
+in-memory SQLite, временный каталог knowledge и подменяют MinerU/LLM/S3, поэтому
+не ходят в сеть и не затрагивают реальные данные.
 Каждый тест оформлен по принципу AAA: Arrange → Act → Assert.
 
 ## CI/CD
@@ -308,7 +311,7 @@ Workflow GitHub Actions: [`.github/workflows/backend-ci.yml`](../.github/workflo
 
 - запускается на push в `backend` и pull request при изменениях в `backend/**` или
   `infra/**`;
-- ставит uv, зависимости, запускает `ruff` и `pytest`;
+- ставит uv, зависимости, запускает `ruff`, `pyright` и `pytest`;
 - проверяет `docker compose -f infra/compose.yaml config`, собирает Docker-образ API;
 - сканирует образ через **Trivy** (`CRITICAL,HIGH`, `ignore-unfixed`), а конфигурацию
   Docker — отдельным config-сканом. Уязвимости образа с доступным исправлением

@@ -31,6 +31,7 @@ uv sync
 uv run uvicorn app.main:app --reload
 
 uv run pytest
+uv run pyright
 uv run ruff check .
 uv run ruff format --check .
 ```
@@ -156,7 +157,9 @@ knowledge/
   `httpx.MockTransport`.
 - Обязательно проверяем: изоляцию предприятий, отсутствие контекста (отказ без
   LLM), несколько документов в ответе, 404/422, таймаут/ошибку LLM, path traversal.
-- `uv run ruff check .` и `uv run ruff format --check .` должны проходить.
+- `uv run pyright` — строгий режим для `app`; новые ошибки типов не допускаются.
+- `uv run ruff check .` (PEP8: `E`, `W`, `E501`) и `uv run ruff format --check .`
+  должны проходить.
 
 ## Стиль и git
 
@@ -181,7 +184,7 @@ knowledge/
 
 1. Слои не нарушены, ошибки структурированы, enterprise-фильтр присутствует везде.
 2. Есть тесты на счастливый путь и отказные сценарии.
-3. `uv run pytest`, `ruff check`, `ruff format --check` зелёные.
+3. `uv run pytest`, `uv run pyright`, `ruff check`, `ruff format --check` зелёные.
 4. Обновлены `.env.example` и README, если добавлены настройки или эндпоинты.
 5. Нет новых секретов, бинарных данных и сгенерированных файлов в git.
 6. Изменение закоммичено conventional commit и запушено в `origin/backend`.
