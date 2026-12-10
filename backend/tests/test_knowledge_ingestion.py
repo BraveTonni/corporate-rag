@@ -31,6 +31,19 @@ class FakeMinerU:
         return self.archive
 
 
+class FakeS3:
+    """In-memory object storage double for ingestion tests."""
+
+    def __init__(self) -> None:
+        self.objects: dict[str, bytes] = {}
+
+    def put_object(self, key: str, body: bytes, content_type: str = "") -> None:
+        self.objects[key] = body
+
+    def get_object(self, key: str) -> bytes:
+        return self.objects[key]
+
+
 def make_archive() -> bytes:
     structured = {
         "pages": [
@@ -81,6 +94,7 @@ def build_service(
     session: AsyncSession,
     storage: KnowledgeStorage,
     mineru: FakeMinerU,
+    s3: FakeS3 | None = None,
 ) -> KnowledgeIngestionService:
     return KnowledgeIngestionService(
         repository=KnowledgeRepository(session),
@@ -89,6 +103,7 @@ def build_service(
         mineru_client=mineru,  # type: ignore[arg-type]
         chunk_size=400,
         chunk_overlap=40,
+        s3=s3,  # type: ignore[arg-type]
     )
 
 
@@ -121,6 +136,61 @@ async def test_process_document_creates_chunks(
             storage.processed_dir_for(document.id) / "mineru" / "structured_content.json"
         )
         assert structured_path.is_file()
+
+
+async def test_process_document_mirrors_archive_to_s3(
+    session_factory: async_sessionmaker[AsyncSession],
+    tmp_path: Path,
+) -> None:
+    # Arrange
+    storage = KnowledgeStorage(tmp_path / "knowledge")
+    storage.ensure_layout()
+    async with session_factory() as session:
+        document = await create_source_document(session, storage, "mirror.txt")
+        fake_s3 = FakeS3()
+        archive = make_archive()
+        service = build_service(
+            session,
+            storage,
+            FakeMinerU(archive=archive),
+            s3=fake_s3,
+        )
+
+        # Act
+        processed = await service.process_document("acme", document.id)
+
+        # Assert
+        assert processed.status == KnowledgeDocumentStatus.PROCESSED.value
+        archive_key = f"processed/{document.id}/mineru.zip"
+        assert fake_s3.objects[archive_key] == archive
+
+
+async def test_process_document_restores_missing_source_from_s3(
+    session_factory: async_sessionmaker[AsyncSession],
+    tmp_path: Path,
+) -> None:
+    # Arrange
+    storage = KnowledgeStorage(tmp_path / "knowledge")
+    storage.ensure_layout()
+    async with session_factory() as session:
+        document = await create_source_document(session, storage, "restored.txt")
+        source_path = storage.resolve_external(document.source_path)
+        fake_s3 = FakeS3()
+        fake_s3.objects[document.source_path] = source_path.read_bytes()
+        source_path.unlink()
+        service = build_service(
+            session,
+            storage,
+            FakeMinerU(archive=make_archive()),
+            s3=fake_s3,
+        )
+
+        # Act
+        processed = await service.process_document("acme", document.id)
+
+        # Assert
+        assert processed.status == KnowledgeDocumentStatus.PROCESSED.value
+        assert source_path.is_file()
 
 
 async def test_process_failure_marks_document_failed(

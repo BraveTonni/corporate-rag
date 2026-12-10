@@ -7,8 +7,9 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.api.deps import get_knowledge_storage, get_llm_client
+from app.api.deps import get_knowledge_storage, get_llm_client, get_s3_storage
 from app.integrations.llm import LLMError, LLMTimeoutError
+from app.integrations.s3 import S3StorageError
 from app.knowledge.storage import KnowledgeStorage
 from app.main import app
 from app.models.knowledge import KnowledgeChunk, KnowledgeDocument, KnowledgeDocumentStatus
@@ -52,6 +53,19 @@ class UpstreamErrorLLM:
 
     async def complete(self, system_prompt: str, user_prompt: str) -> str:
         raise LLMError("upstream failed")
+
+
+class FakeS3:
+    """Object storage double that records uploaded keys."""
+
+    def __init__(self, error: Exception | None = None) -> None:
+        self.objects: dict[str, bytes] = {}
+        self.error = error
+
+    def put_object(self, key: str, body: bytes, content_type: str = "") -> None:
+        if self.error is not None:
+            raise self.error
+        self.objects[key] = body
 
 
 @pytest.fixture
@@ -149,6 +163,49 @@ async def test_upload_rejects_duplicate_content(
 
     # Assert
     assert second.status_code == 409
+
+
+async def test_upload_mirrors_source_to_s3(
+    client: AsyncClient,
+    storage: KnowledgeStorage,
+) -> None:
+    # Arrange
+    override_storage(storage)
+    fake_s3 = FakeS3()
+    app.dependency_overrides[get_s3_storage] = lambda: fake_s3
+
+    # Act
+    response = await client.post(
+        "/api/v1/enterprises/acme/knowledge/documents",
+        files={"file": ("manual.txt", b"durable content", "text/plain")},
+    )
+
+    # Assert
+    assert response.status_code == 201
+    assert len(fake_s3.objects) == 1
+    key = next(iter(fake_s3.objects))
+    assert key.startswith("external/acme/")
+    assert key.endswith("manual.txt")
+    assert fake_s3.objects[key] == b"durable content"
+
+
+async def test_upload_reports_s3_failure(
+    client: AsyncClient,
+    storage: KnowledgeStorage,
+) -> None:
+    # Arrange
+    override_storage(storage)
+    app.dependency_overrides[get_s3_storage] = lambda: FakeS3(error=S3StorageError("storage down"))
+
+    # Act
+    response = await client.post(
+        "/api/v1/enterprises/acme/knowledge/documents",
+        files={"file": ("manual.txt", b"content", "text/plain")},
+    )
+
+    # Assert
+    assert response.status_code == 502
+    assert response.json()["code"] == "upstream_error"
 
 
 async def test_sync_registers_external_files(
