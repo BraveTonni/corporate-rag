@@ -1,0 +1,5 @@
+-- Database-level bootstrap.
+--
+-- The application creates its tables from SQLAlchemy metadata on startup
+-- (AUTO_CREATE_TABLES=true). Keep future extensions, roles, or grants here.
+-- This file runs only when PostgreSQL initializes an empty data directory.
