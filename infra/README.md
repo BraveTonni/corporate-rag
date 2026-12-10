@@ -5,12 +5,14 @@ Dockerfile API остаётся в `backend/`, потому что его build 
 
 ```text
 infra/
-├── compose.yaml          # API + PostgreSQL + SeaweedFS S3 + MinerU
+├── compose.yaml          # API + PostgreSQL + SeaweedFS S3 + Qdrant + MinerU
 ├── .env.example          # переменные Docker-окружения (без секретов)
 ├── mineru/
 │   └── Dockerfile        # self-contained MinerU 4.x + модели
 ├── seaweedfs/
 │   └── data/             # данные S3, не коммитятся
+├── qdrant/
+│   └── data/             # данные векторной БД, не коммитятся
 └── db/
     ├── data/             # PGDATA (data/pgdata), создаётся Docker, не коммитится
     └── init/             # SQL-бутстрап PostgreSQL
@@ -26,6 +28,7 @@ docker compose up --build
 
 API: <http://localhost:8000>, Swagger: <http://localhost:8000/docs>.
 S3 endpoint SeaweedFS: <http://localhost:8333>; bucket и ключи задаются в `.env`.
+Qdrant HTTP API: <http://localhost:6333>, gRPC: `localhost:6334`.
 
 С MinerU (нужен NVIDIA GPU и NVIDIA Container Toolkit):
 
@@ -78,6 +81,18 @@ processed/<document_id>/mineru.zip      # архив результатов Mine
 Локальный `backend/knowledge` остаётся рабочим кэшем: если исходник пропал
 локально, backend восстанавливает его из S3 перед обработкой. Для локального
 запуска без Docker S3 выключен (`S3_ENABLED=false`); в compose он включён.
+
+## Qdrant
+
+Qdrant запускается сервисом `qdrant` с образом `QDRANT_IMAGE`:
+
+- HTTP API: `http://localhost:6333`, gRPC: `localhost:6334`;
+- API key: `QDRANT_API_KEY` из `.env`;
+- данные: `infra/qdrant/data/` (не коммитятся).
+
+Сервис пока не подключён к backend: он добавлен в инфраструктуру как хранилище
+векторных представлений для следующего этапа RAG (семантический поиск/reranking).
+Для прямого доступа из контейнеров API используйте `http://qdrant:6333`.
 
 ## MinerU
 

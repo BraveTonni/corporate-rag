@@ -1,0 +1,2 @@
+qdrant/data/*
+!qdrant/data/.gitkeep
