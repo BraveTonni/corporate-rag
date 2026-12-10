@@ -31,13 +31,16 @@ backend/
 │   └── README.md
 ├── tests/                      # pytest + httpx + in-memory SQLite
 ├── AGENTS.md                   # правила работы для агентов
+├── compose.yaml                # модуль Compose только для API
 ├── pyproject.toml
 ├── uv.lock
 ├── Dockerfile
-└── .env.example
+├── .env.example                # переменные API для Docker
+└── .env.local.example          # локальный uvicorn
 ```
 
-Инфраструктура (Compose, PostgreSQL, MinerU) лежит в [`../infra`](../infra/README.md).
+Оркестрация всего стека — в корневом [`../compose.yaml`](../compose.yaml).
+Инфраструктура — в [`../infra`](../infra/README.md).
 
 Направление зависимостей:
 
@@ -60,7 +63,7 @@ HTTP (api) -> services -> repositories -> models/db
 
 ```powershell
 cd backend
-Copy-Item .env.example .env
+Copy-Item .env.local.example .env
 uv sync
 uv run uvicorn app.main:app --reload
 ```
@@ -81,19 +84,22 @@ uv run uvicorn app.main:app --reload
 
 ## Запуск в Docker
 
-Инфраструктура вынесена в [`infra/`](../infra/README.md). Обычный запуск API и
-PostgreSQL:
+Полный стек собирается корневым [`compose.yaml`](../compose.yaml) из модулей
+`infra/` и `backend/`:
 
 ```powershell
-cd ..\infra
-Copy-Item .env.example .env
+cd ..
+Copy-Item infra\.env.example infra\.env
+Copy-Item backend\.env.example backend\.env
+# заполнить LLM_API_KEY в backend/.env
 docker compose up --build
 ```
 
-Поднимаются `api` (порт 8000), `db` (PostgreSQL 17) и `seaweedfs` (S3 на 8333).
+Поднимаются `api` (порт 8000), `db` (PostgreSQL 17), `seaweedfs` (S3) и `qdrant`.
 API дожидается готовности БД и S3 и создаёт таблицы/bucket при старте. Данные
 PostgreSQL лежат в `infra/db/data/pgdata/`, объекты S3 — в
-`infra/seaweedfs/data/`, каталог `backend/knowledge` монтируется в API.
+`infra/seaweedfs/data/`, Qdrant — в `infra/qdrant/data/`, каталог
+`backend/knowledge` монтируется в API.
 
 Запуск с MinerU (нужен NVIDIA GPU и Docker с поддержкой GPU):
 
@@ -109,8 +115,8 @@ compose MinerU доступен как `http://mineru:8000`, снаружи — 
 
 ```powershell
 docker compose down      # остановить
-docker compose down -v   # остановить контейнеры (bind-данные db/data остаются)
-Remove-Item -Recurse -Force .\db\data\pgdata   # удалить данные PostgreSQL вручную
+docker compose down -v   # остановить контейнеры (bind-данные остаются)
+Remove-Item -Recurse -Force infra\db\data\pgdata   # удалить PostgreSQL вручную
 ```
 
 Порт API задаётся `API_PORT` (по умолчанию 8000), привязка — `API_BIND`
@@ -287,8 +293,10 @@ curl.exe -X POST "http://localhost:8000/api/v1/enterprises/acme/knowledge/ask" `
 | `LLM_TEMPERATURE` | `0.1` | Температура генерации |
 | `LLM_MAX_TOKENS` | `1200` | Максимум токенов ответа |
 
-Docker-переменные (`POSTGRES_*`, `API_BIND`, `API_PORT`, `MINERU_*`, `LLM_*`)
-задаются в `infra/.env`; шаблон — [`infra/.env.example`](../infra/.env.example).
+Docker-переменные API задаются в `backend/.env` (шаблон
+[`backend/.env.example`](.env.example)); общие `POSTGRES_*`/`S3_*` и настройки
+инфраструктуры — в [`infra/.env.example`](../infra/.env.example). Корневой
+оркестратор читает оба файла.
 
 ## Тесты и линтер
 
@@ -309,10 +317,11 @@ in-memory SQLite, временный каталог knowledge и подменя�
 
 Workflow GitHub Actions: [`.github/workflows/backend-ci.yml`](../.github/workflows/backend-ci.yml).
 
-- запускается на push в `backend` и pull request при изменениях в `backend/**` или
-  `infra/**`;
+- запускается на push в `backend` и pull request при изменениях в `backend/**`,
+  `infra/**` или корневом `compose.yaml`;
 - ставит uv, зависимости, запускает `ruff`, `pyright` и `pytest`;
-- проверяет `docker compose -f infra/compose.yaml config`, собирает Docker-образ API;
+- проверяет `docker compose -f compose.yaml config` с модульными env-файлами,
+  собирает Docker-образ API;
 - сканирует образ через **Trivy** (`CRITICAL,HIGH`, `ignore-unfixed`), а конфигурацию
   Docker — отдельным config-сканом. Уязвимости образа с доступным исправлением
   валят job.

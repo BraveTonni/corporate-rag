@@ -8,9 +8,9 @@ uv и Docker Compose. Локально используется SQLite, в Docke
 
 ## Границы
 
-- Работаем только внутри `backend/` и `infra/`. Каталог `frontend/` и любые файлы вне
-  этих каталогов не трогаем без прямого указания. CI/CD workflow лежит в
-  `.github/workflows/` в корне репозитория и меняется только по явной задаче про CI.
+- Работаем только внутри `backend/` и `infra/`, плюс корневой `compose.yaml`.
+  Каталог `frontend/` и любые другие файлы не трогаем без прямого указания.
+  CI/CD workflow лежит в `.github/workflows/` и меняется только по явной задаче про CI.
 - `knowledge/external/` — сырые документы. Их содержимое не изменяем и не удаляем.
 - `knowledge/processed/` — результаты обработки MinerU. Это генерируемые данные:
   не редактируем вручную, при необходимости перегенерируем.
@@ -26,7 +26,7 @@ uv и Docker Compose. Локально используется SQLite, в Docke
 
 ```powershell
 cd backend
-Copy-Item .env.example .env
+Copy-Item .env.local.example .env
 uv sync
 uv run uvicorn app.main:app --reload
 
@@ -39,8 +39,9 @@ uv run ruff format --check .
 Docker:
 
 ```powershell
-cd ..\infra
-Copy-Item .env.example .env
+cd ..
+Copy-Item infra\.env.example infra\.env
+Copy-Item backend\.env.example backend\.env
 docker compose up --build
 docker compose --profile mineru up --build   # MinerU + API (нужен GPU)
 ```
