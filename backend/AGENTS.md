@@ -8,8 +8,8 @@ uv и Docker Compose. Локально используется SQLite, в Docke
 
 ## Границы
 
-- Работаем только внутри `backend/`. Каталог `frontend/` и любые файлы вне `backend/`
-  не трогаем без прямого указания. Исключение — CI/CD: workflow лежит в
+- Работаем только внутри `backend/` и `infra/`. Каталог `frontend/` и любые файлы вне
+  этих каталогов не трогаем без прямого указания. CI/CD workflow лежит в
   `.github/workflows/` в корне репозитория и меняется только по явной задаче про CI.
 - `knowledge/external/` — сырые документы. Их содержимое не изменяем и не удаляем.
 - `knowledge/processed/` — результаты обработки MinerU. Это генерируемые данные:
@@ -35,6 +35,8 @@ uv run ruff format --check .
 Docker:
 
 ```powershell
+cd ..\infra
+Copy-Item .env.example .env
 docker compose up --build
 docker compose --profile mineru up --build   # MinerU + API (нужен GPU)
 ```

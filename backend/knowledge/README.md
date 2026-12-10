@@ -25,9 +25,11 @@ knowledge/
 
 ## Обработка
 
-MinerU запускается отдельным сервисом в Docker Compose:
+MinerU запускается отдельным сервисом из [`infra/`](../../infra/README.md).
+Команды ниже выполняются из корня репозитория:
 
 ```powershell
+cd infra
 docker compose --profile mineru up --build
 ```
 
