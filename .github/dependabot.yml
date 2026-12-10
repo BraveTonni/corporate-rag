@@ -3,7 +3,7 @@ version: 2
 updates:
   - package-ecosystem: "uv"
     directory: "/backend"
-    target-branch: "backend"
+    target-branch: "main"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -21,7 +21,7 @@ updates:
 
   - package-ecosystem: "docker"
     directory: "/backend"
-    target-branch: "backend"
+    target-branch: "main"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -39,7 +39,7 @@ updates:
 
   - package-ecosystem: "docker"
     directory: "/infra/mineru"
-    target-branch: "backend"
+    target-branch: "main"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -57,7 +57,7 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/infra"
-    target-branch: "backend"
+    target-branch: "main"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -75,7 +75,7 @@ updates:
 
   - package-ecosystem: "github-actions"
     directory: "/"
-    target-branch: "backend"
+    target-branch: "main"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -90,3 +90,57 @@ updates:
       - "ci"
     commit-message:
       prefix: "chore(ci)"
+
+  - package-ecosystem: "npm"
+    directory: "/frontend"
+    target-branch: "main"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Etc/UTC"
+    open-pull-requests-limit: 5
+    groups:
+      frontend-npm:
+        patterns: ["*"]
+    labels:
+      - "dependencies"
+      - "frontend"
+    commit-message:
+      prefix: "chore(deps)"
+
+  - package-ecosystem: "docker"
+    directory: "/frontend"
+    target-branch: "main"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Etc/UTC"
+    open-pull-requests-limit: 3
+    groups:
+      frontend-docker:
+        patterns: ["*"]
+    labels:
+      - "dependencies"
+      - "docker"
+    commit-message:
+      prefix: "chore(deps)"
+
+  - package-ecosystem: "docker-compose"
+    directory: "/frontend"
+    target-branch: "main"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Etc/UTC"
+    open-pull-requests-limit: 3
+    groups:
+      frontend-compose:
+        patterns: ["*"]
+    labels:
+      - "dependencies"
+      - "docker"
+    commit-message:
+      prefix: "chore(deps)"
