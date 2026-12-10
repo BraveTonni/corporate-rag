@@ -90,9 +90,10 @@ Copy-Item .env.example .env
 docker compose up --build
 ```
 
-Поднимаются `api` (порт 8000) и `db` (PostgreSQL 17). API дожидается готовности БД
-и создаёт таблицы при старте. Данные PostgreSQL лежат в `infra/db/data/pgdata/`,
-каталог `backend/knowledge` монтируется в API.
+Поднимаются `api` (порт 8000), `db` (PostgreSQL 17) и `seaweedfs` (S3 на 8333).
+API дожидается готовности БД и S3 и создаёт таблицы/bucket при старте. Данные
+PostgreSQL лежат в `infra/db/data/pgdata/`, объекты S3 — в
+`infra/seaweedfs/data/`, каталог `backend/knowledge` монтируется в API.
 
 Запуск с MinerU (нужен NVIDIA GPU и Docker с поддержкой GPU):
 
@@ -121,11 +122,11 @@ Remove-Item -Recurse -Force .\db\data\pgdata   # удалить данные Pos
 upload / sync
      |
      v
-knowledge/external/<enterprise>/<hash>_<file>
+knowledge/external/<enterprise>/<hash>_<file>  +  S3 external/...
      |
      |  MinerU V1 HTTP API (create -> upload -> poll -> download ZIP)
      v
-knowledge/processed/<document_id>/mineru/{structured_content.json, markdown.md, images/}
+knowledge/processed/<document_id>/mineru/...   +  S3 processed/<id>/mineru.zip
      |
      |  extract_blocks -> chunk_blocks -> BM25 index in DB
      v
@@ -149,6 +150,9 @@ POST /ask    -> те же фрагменты + OpenAI-compatible LLM с цити
   Ошибки и таймауты провайдера возвращаются как структурированные `502/504`,
   ключи и тела ответов провайдера не логируются.
 - `knowledge/external` и `knowledge/processed` исключены из git и Docker-контекста.
+- S3 (SeaweedFS в compose) хранит durable-копии исходников и ZIP-архивов MinerU;
+  локальный `knowledge/` используется как рабочий кэш. Если исходник потерян,
+  backend восстанавливает его из S3.
 
 ## API
 
@@ -265,6 +269,12 @@ curl.exe -X POST "http://localhost:8000/api/v1/enterprises/acme/knowledge/ask" `
 | `MINERU_API_URL` | `http://localhost:8001` | MinerU V1 API |
 | `MINERU_API_KEY` | — | Ключ MinerU, если включена авторизация |
 | `MINERU_TIMEOUT_SECONDS` | `900` | Общий таймаут обработки |
+| `S3_ENABLED` | `false` | Включить S3-compatible хранилище |
+| `S3_ENDPOINT_URL` | `http://localhost:8333` | S3 endpoint (SeaweedFS) |
+| `S3_ACCESS_KEY` | — | S3 access key |
+| `S3_SECRET_KEY` | — | S3 secret key |
+| `S3_BUCKET` | `corporate-rag` | Bucket для документов и архивов |
+| `S3_REGION` | `us-east-1` | S3 region |
 | `RAG_TOP_K` | `8` | Фрагментов в контексте по умолчанию |
 | `RAG_MAX_CHUNKS_PER_DOCUMENT` | `3` | Лимит фрагментов одного документа |
 | `RAG_MIN_SCORE` | `0.01` | Минимальный BM25-score |
