@@ -1,4 +1,15 @@
 services:
+  web:
+    build:
+      context: .
+      target: prod
+    image: ${FRONTEND_IMAGE}
+    ports:
+      - "${FRONTEND_BIND}:${FRONTEND_PORT}:3000"
+    environment:
+      NODE_ENV: production
+    restart: unless-stopped
+
   dev:
     profiles:
       - dev
@@ -7,7 +18,7 @@ services:
       target: dev
     command: ["npm", "run", "dev", "--", "-H", "0.0.0.0"]
     ports:
-      - "3000:3000"
+      - "${FRONTEND_BIND}:${FRONTEND_PORT}:3000"
     environment:
       NODE_ENV: development
       WATCHPACK_POLLING: "true"
@@ -22,8 +33,9 @@ services:
     build:
       context: .
       target: prod
+    image: ${FRONTEND_IMAGE}
     ports:
-      - "3000:3000"
+      - "${FRONTEND_BIND}:${FRONTEND_PORT}:3000"
     environment:
       NODE_ENV: production
     restart: unless-stopped

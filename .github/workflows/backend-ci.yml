@@ -2,7 +2,7 @@ name: Backend CI
 
 on:
   push:
-    branches: [backend]
+    branches: [main, backend]
     paths:
       - "backend/**"
       - "frontend/**"
@@ -78,6 +78,7 @@ jobs:
         run: |
           cp infra/.env.example infra/.env
           cp backend/.env.example backend/.env
+          cp frontend/.env.example frontend/.env
           docker compose -f compose.yaml config > /dev/null
           docker compose -f compose.yaml --profile mineru config > /dev/null
 

@@ -3,7 +3,7 @@ name: corporate-rag
 # Root orchestration file. It assembles independent modules:
 #   infra/    - PostgreSQL, SeaweedFS, Qdrant, MinerU
 #   backend/  - FastAPI API
-#   frontend/ - add its compose file here when the frontend is ready
+#   frontend/ - Next.js web application
 include:
   - path: infra/compose.yaml
     project_directory: infra
@@ -14,8 +14,7 @@ include:
     env_file:
       - infra/.env
       - backend/.env
-  # Frontend module (uncomment after frontend/compose.yaml and frontend/.env exist):
-  # - path: frontend/compose.yaml
-  #   project_directory: frontend
-  #   env_file:
-  #     - frontend/.env
+  - path: frontend/compose.yaml
+    project_directory: frontend
+    env_file:
+      - frontend/.env

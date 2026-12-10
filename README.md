@@ -8,8 +8,8 @@ SeaweedFS S3, Qdrant, MinerU и DeepSeek.
 ```text
 compose.yaml              # корневой оркестратор (include)
 ├── infra/compose.yaml    # PostgreSQL, SeaweedFS, Qdrant, MinerU
-└── backend/compose.yaml  # FastAPI API
-# frontend/compose.yaml   # добавить, когда появится frontend
+├── backend/compose.yaml  # FastAPI API
+└── frontend/compose.yaml # Next.js web
 ```
 
 Каждый модуль имеет свой `.env.example`:
@@ -18,6 +18,7 @@ compose.yaml              # корневой оркестратор (include)
 infra/.env.example        # образы, порты, БД, S3, Qdrant, MinerU
 backend/.env.example      # API, DeepSeek, RAG, S3 feature flag
 backend/.env.local.example # локальный uvicorn без Docker
+frontend/.env.example     # порт и образ frontend
 ```
 
 ## Запуск всего стека
@@ -25,6 +26,7 @@ backend/.env.local.example # локальный uvicorn без Docker
 ```powershell
 Copy-Item infra/.env.example infra/.env
 Copy-Item backend/.env.example backend/.env
+Copy-Item frontend/.env.example frontend/.env
 # заполнить LLM_API_KEY в backend/.env
 
 docker compose up --build
@@ -37,6 +39,7 @@ docker compose --profile mineru up --build
 ```
 
 FastAPI: <http://localhost:8000>, Swagger: <http://localhost:8000/docs>.
+Frontend: <http://localhost:3000>.
 
 Остановка:
 
@@ -61,10 +64,15 @@ uv run uvicorn app.main:app --reload
 
 ## Frontend
 
-Frontend в этом репозитории пока отсутствует. Когда появится
-`frontend/compose.yaml` и `frontend/.env`, раскомментируйте соответствующий
-`include` в корневом [compose.yaml](compose.yaml) — сервисы попадут в общую
-сеть и проект `corporate-rag`.
+Frontend на Next.js находится в [`frontend/`](frontend/README.md). В общем стеке
+он доступен на <http://localhost:3000>; отдельный запуск:
+
+```powershell
+cd frontend
+Copy-Item .env.example .env
+npm ci
+npm run dev
+```
 
 ## Документация
 
