@@ -3,13 +3,20 @@
 import asyncio
 import hashlib
 import logging
+import mimetypes
 from collections.abc import Sequence
 from pathlib import Path
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
+from app.core.exceptions import (
+    BadRequestError,
+    ConflictError,
+    NotFoundError,
+    UpstreamServiceError,
+)
 from app.integrations.mineru import MinerUClient, MinerUError
+from app.integrations.s3 import S3ObjectStorage, S3StorageError
 from app.knowledge.chunking import chunk_blocks
 from app.knowledge.parser import DocumentParseError, extract_blocks
 from app.knowledge.storage import KnowledgeStorage
@@ -35,10 +42,12 @@ class KnowledgeDocumentService:
         repository: KnowledgeRepository,
         session: AsyncSession,
         storage: KnowledgeStorage,
+        s3: S3ObjectStorage | None = None,
     ) -> None:
         self._repository = repository
         self._session = session
         self._storage = storage
+        self._s3 = s3
 
     async def create_from_upload(
         self,
@@ -64,6 +73,17 @@ class KnowledgeDocumentService:
             )
         except ValueError as exc:
             raise BadRequestError(str(exc)) from exc
+
+        if self._s3 is not None:
+            try:
+                await asyncio.to_thread(
+                    self._s3.put_object,
+                    source_path,
+                    content,
+                    _content_type(source_filename),
+                )
+            except S3StorageError as exc:
+                raise UpstreamServiceError("Object storage is unavailable") from exc
 
         document = KnowledgeDocument(
             enterprise_id=enterprise_id,
@@ -100,6 +120,17 @@ class KnowledgeDocumentService:
                 continue
 
             source_path = path.relative_to(self._storage.base_dir).as_posix()
+            if self._s3 is not None:
+                try:
+                    await asyncio.to_thread(
+                        self._s3.put_object,
+                        source_path,
+                        content,
+                        _content_type(path.name),
+                    )
+                except S3StorageError:
+                    logger.warning("Could not mirror %s to object storage", source_path)
+
             document = KnowledgeDocument(
                 enterprise_id=enterprise_id,
                 title=path.stem,
@@ -167,6 +198,21 @@ class KnowledgeDocumentService:
             self._storage.delete_processed(document_id)
         except OSError:
             logger.warning("Could not delete processed files for document %s", document_id)
+        if self._s3 is not None:
+            try:
+                await asyncio.to_thread(
+                    self._s3.delete_prefix,
+                    f"processed/{document_id}/",
+                )
+            except S3StorageError:
+                logger.warning(
+                    "Could not delete object storage artifacts for document %s", document_id
+                )
+
+
+def _content_type(filename: str) -> str:
+    guessed, _ = mimetypes.guess_type(filename)
+    return guessed or "application/octet-stream"
 
 
 class KnowledgeIngestionService:
@@ -180,6 +226,7 @@ class KnowledgeIngestionService:
         mineru_client: MinerUClient,
         chunk_size: int = 1200,
         chunk_overlap: int = 200,
+        s3: S3ObjectStorage | None = None,
     ) -> None:
         self._repository = repository
         self._session = session
@@ -187,6 +234,7 @@ class KnowledgeIngestionService:
         self._mineru_client = mineru_client
         self._chunk_size = chunk_size
         self._chunk_overlap = chunk_overlap
+        self._s3 = s3
 
     async def process_document(
         self,
@@ -206,7 +254,17 @@ class KnowledgeIngestionService:
 
         try:
             source_path = self._storage.resolve_external(document.source_path)
-            content = await asyncio.to_thread(source_path.read_bytes)
+            try:
+                content = await asyncio.to_thread(source_path.read_bytes)
+            except FileNotFoundError:
+                if self._s3 is None:
+                    raise
+                content = await asyncio.to_thread(self._s3.get_object, document.source_path)
+                await asyncio.to_thread(
+                    self._storage.restore_source,
+                    document.source_path,
+                    content,
+                )
             archive = await self._mineru_client.parse_document(
                 document.source_filename,
                 content,
@@ -245,6 +303,19 @@ class KnowledgeIngestionService:
             document.error_message = None
             await self._session.commit()
             await self._session.refresh(document)
+            if self._s3 is not None:
+                try:
+                    await asyncio.to_thread(
+                        self._s3.put_object,
+                        f"processed/{document.id}/mineru.zip",
+                        archive,
+                        "application/zip",
+                    )
+                except S3StorageError:
+                    logger.warning(
+                        "Could not mirror processed archive for document %s",
+                        document.id,
+                    )
             return document
         except Exception as exc:
             await self._session.rollback()

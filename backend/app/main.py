@@ -1,5 +1,6 @@
 """FastAPI application factory and entrypoint."""
 
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -13,6 +14,7 @@ from app.core.config import settings
 from app.core.logging import configure_logging
 from app.db.init_db import init_db
 from app.db.session import dispose_engine
+from app.integrations.s3 import get_configured_s3_storage
 from app.knowledge.storage import KnowledgeStorage
 
 
@@ -21,6 +23,9 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """Prepare and release application resources."""
     configure_logging(settings.log_level)
     KnowledgeStorage(settings.knowledge_dir).ensure_layout()
+    s3 = get_configured_s3_storage()
+    if s3 is not None:
+        await asyncio.to_thread(s3.ensure_bucket)
     if settings.auto_create_tables:
         await init_db()
     yield

@@ -165,6 +165,13 @@ class KnowledgeStorage:
                 return resolved
         raise KnowledgeStorageError("Path escapes the external directory")
 
+    def restore_source(self, relative_path: str, content: bytes) -> Path:
+        """Restore a source file from durable storage into the local cache."""
+        target = self.resolve_external(relative_path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(bytes(content))
+        return target
+
     def iter_source_files(self) -> Iterator[Path]:
         """Yield regular source files inside external/ without following symlinks."""
         self.ensure_layout()

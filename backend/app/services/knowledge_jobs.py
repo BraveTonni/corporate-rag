@@ -5,6 +5,7 @@ import logging
 from app.core.config import settings
 from app.db.session import async_session_factory
 from app.integrations.mineru import MinerUClient
+from app.integrations.s3 import get_configured_s3_storage
 from app.knowledge.storage import KnowledgeStorage
 from app.repositories.knowledge import KnowledgeRepository
 from app.services.knowledge import KnowledgeIngestionService
@@ -36,6 +37,7 @@ async def process_document_job(document_id: int, enterprise_id: str) -> None:
             mineru_client=mineru,
             chunk_size=settings.knowledge_chunk_size,
             chunk_overlap=settings.knowledge_chunk_overlap,
+            s3=get_configured_s3_storage(),
         )
         try:
             await service.process_document(enterprise_id, document_id)
