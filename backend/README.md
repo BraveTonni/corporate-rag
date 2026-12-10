@@ -146,9 +146,11 @@ POST /ask    -> те же фрагменты + OpenAI-compatible LLM с цити
 - Если релевантных фрагментов нет, `/ask` возвращает отказ **без вызова LLM**.
   Если LLM считает контекст недостаточным, ответ помечается `insufficient=true`.
 - LLM вызывается только при наличии контекста и настроенных `LLM_BASE_URL` и
-  `LLM_MODEL`. Используется OpenAI-compatible endpoint `/chat/completions`.
-  Ошибки и таймауты провайдера возвращаются как структурированные `502/504`,
-  ключи и тела ответов провайдера не логируются.
+  `LLM_MODEL`. В проекте используется DeepSeek через OpenAI-compatible endpoint
+  `/chat/completions` (`https://api.deepseek.com/v1`, модель `deepseek-chat`).
+  Ключ `LLM_API_KEY` передаётся только через окружение. Ошибки и таймауты
+  провайдера возвращаются как структурированные `502/504`, ключи и тела ответов
+  провайдера не логируются.
 - `knowledge/external` и `knowledge/processed` исключены из git и Docker-контекста.
 - S3 (SeaweedFS в compose) хранит durable-копии исходников и ZIP-архивов MinerU;
   локальный `knowledge/` используется как рабочий кэш. Если исходник потерян,
@@ -278,9 +280,9 @@ curl.exe -X POST "http://localhost:8000/api/v1/enterprises/acme/knowledge/ask" `
 | `RAG_TOP_K` | `8` | Фрагментов в контексте по умолчанию |
 | `RAG_MAX_CHUNKS_PER_DOCUMENT` | `3` | Лимит фрагментов одного документа |
 | `RAG_MIN_SCORE` | `0.01` | Минимальный BM25-score |
-| `LLM_BASE_URL` | — | OpenAI-compatible base URL, например `https://api.example/v1` |
-| `LLM_API_KEY` | — | Ключ языковой модели |
-| `LLM_MODEL` | — | Имя модели |
+| `LLM_BASE_URL` | `https://api.deepseek.com/v1` | DeepSeek OpenAI-compatible base URL |
+| `LLM_API_KEY` | — | Ключ DeepSeek (выдаётся отдельно) |
+| `LLM_MODEL` | `deepseek-chat` | Модель DeepSeek |
 | `LLM_TIMEOUT_SECONDS` | `60` | Таймаут запроса к LLM |
 | `LLM_TEMPERATURE` | `0.1` | Температура генерации |
 | `LLM_MAX_TOKENS` | `1200` | Максимум токенов ответа |
