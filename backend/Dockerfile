@@ -10,8 +10,10 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PATH="/app/.venv/bin:$PATH"
 
 # Pull fixed Debian packages present in the base image (Trivy gates on HIGH).
+# Remove Debian's old python3-setuptools: the app uses the .venv toolchain.
 RUN apt-get update \
     && apt-get upgrade -y \
+    && apt-get purge -y python3-setuptools \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
