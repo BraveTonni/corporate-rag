@@ -7,11 +7,13 @@ on:
       - "backend/**"
       - "infra/**"
       - ".github/workflows/backend-ci.yml"
+      - ".github/dependabot.yml"
   pull_request:
     paths:
       - "backend/**"
       - "infra/**"
       - ".github/workflows/backend-ci.yml"
+      - ".github/dependabot.yml"
   workflow_dispatch:
 
 permissions:
