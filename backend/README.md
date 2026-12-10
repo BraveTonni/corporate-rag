@@ -34,9 +34,10 @@ backend/
 ├── pyproject.toml
 ├── uv.lock
 ├── Dockerfile
-├── compose.yaml
 └── .env.example
 ```
+
+Инфраструктура (Compose, PostgreSQL, MinerU) лежит в [`../infra`](../infra/README.md).
 
 Направление зависимостей:
 
@@ -80,15 +81,18 @@ uv run uvicorn app.main:app --reload
 
 ## Запуск в Docker
 
-Обычный запуск API и PostgreSQL:
+Инфраструктура вынесена в [`infra/`](../infra/README.md). Обычный запуск API и
+PostgreSQL:
 
 ```powershell
-cd backend
+cd ..\infra
+Copy-Item .env.example .env
 docker compose up --build
 ```
 
 Поднимаются `api` (порт 8000) и `db` (PostgreSQL 17). API дожидается готовности БД
-и создаёт таблицы при старте. Каталог `./knowledge` монтируется в контейнер.
+и создаёт таблицы при старте. Данные PostgreSQL лежат в `infra/db/data/pgdata/`,
+каталог `backend/knowledge` монтируется в API.
 
 Запуск с MinerU (нужен NVIDIA GPU и Docker с поддержкой GPU):
 
@@ -96,18 +100,16 @@ docker compose up --build
 docker compose --profile mineru up --build
 ```
 
-MinerU будет доступен внутри compose как `http://mineru:8000`, снаружи — на
-`http://localhost:8001`. Образ `mineru:4` не публикуется официально как готовый
-тег: его нужно собрать из репозитория MinerU по
-[инструкции](https://github.com/opendatalab/MinerU/blob/master/docs/en/quick_start/docker_deployment.md)
-или указать свой образ через `MINERU_IMAGE`. В compose адрес API контейнера задан
-как `http://mineru:8000`; если MinerU развёрнут отдельно, не включайте профиль и
-переопределите `MINERU_API_URL` в секции `environment` сервиса `api` (или запустите
-контейнер с `-e MINERU_API_URL=...`).
+MinerU собирается из self-contained [`infra/mineru/Dockerfile`](../infra/mineru/Dockerfile):
+официальная база vLLM + MinerU 4.x + скачанные модели. Первый build большой и
+требует интернета; готовый образ можно передать через `MINERU_IMAGE`. Внутри
+compose MinerU доступен как `http://mineru:8000`, снаружи — на
+`http://localhost:8001`.
 
 ```powershell
 docker compose down      # остановить
-docker compose down -v   # остановить и удалить данные PostgreSQL
+docker compose down -v   # остановить контейнеры (bind-данные db/data остаются)
+Remove-Item -Recurse -Force .\db\data\pgdata   # удалить данные PostgreSQL вручную
 ```
 
 Порт API задаётся `API_PORT` (по умолчанию 8000), привязка — `API_BIND`
@@ -273,8 +275,8 @@ curl.exe -X POST "http://localhost:8000/api/v1/enterprises/acme/knowledge/ask" `
 | `LLM_TEMPERATURE` | `0.1` | Температура генерации |
 | `LLM_MAX_TOKENS` | `1200` | Максимум токенов ответа |
 
-Docker Compose также использует `POSTGRES_USER`, `POSTGRES_PASSWORD`,
-`POSTGRES_DB`, `API_BIND`, `API_PORT`, `MINERU_PORT` и `MINERU_IMAGE`.
+Docker-переменные (`POSTGRES_*`, `API_BIND`, `API_PORT`, `MINERU_*`, `LLM_*`)
+задаются в `infra/.env`; шаблон — [`infra/.env.example`](../infra/.env.example).
 
 ## Тесты и линтер
 
@@ -292,9 +294,10 @@ uv run ruff format --check .
 
 Workflow GitHub Actions: [`.github/workflows/backend-ci.yml`](../.github/workflows/backend-ci.yml).
 
-- запускается на push в `backend` и pull request при изменениях в `backend/**`;
+- запускается на push в `backend` и pull request при изменениях в `backend/**` или
+  `infra/**`;
 - ставит uv, зависимости, запускает `ruff` и `pytest`;
-- проверяет `docker compose config`, собирает Docker-образ API;
+- проверяет `docker compose -f infra/compose.yaml config`, собирает Docker-образ API;
 - сканирует образ через **Trivy** (`CRITICAL,HIGH`, `ignore-unfixed`), а конфигурацию
   Docker — отдельным config-сканом. Уязвимости образа с доступным исправлением
   валят job.
