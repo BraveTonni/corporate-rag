@@ -42,6 +42,7 @@ Docker:
 cd ..
 Copy-Item infra\.env.example infra\.env
 Copy-Item backend\.env.example backend\.env
+Copy-Item frontend\.env.example frontend\.env
 docker compose up --build
 docker compose --profile mineru up --build   # MinerU + API (нужен GPU)
 ```

@@ -91,14 +91,15 @@ uv run uvicorn app.main:app --reload
 cd ..
 Copy-Item infra\.env.example infra\.env
 Copy-Item backend\.env.example backend\.env
+Copy-Item frontend\.env.example frontend\.env
 # заполнить LLM_API_KEY в backend/.env
 docker compose up --build
 ```
 
-Поднимаются `api` (порт 8000), `db` (PostgreSQL 17), `seaweedfs` (S3) и `qdrant`.
-API дожидается готовности БД и S3 и создаёт таблицы/bucket при старте. Данные
-PostgreSQL лежат в `infra/db/data/pgdata/`, объекты S3 — в
-`infra/seaweedfs/data/`, Qdrant — в `infra/qdrant/data/`, каталог
+Поднимаются `api` (порт 8000), `web` (frontend, порт 3000), `db` (PostgreSQL 17),
+`seaweedfs` (S3) и `qdrant`. API дожидается готовности БД и S3 и создаёт
+таблицы/bucket при старте. Данные PostgreSQL лежат в `infra/db/data/pgdata/`,
+объекты S3 — в `infra/seaweedfs/data/`, Qdrant — в `infra/qdrant/data/`, каталог
 `backend/knowledge` монтируется в API.
 
 Запуск с MinerU (нужен NVIDIA GPU и Docker с поддержкой GPU):

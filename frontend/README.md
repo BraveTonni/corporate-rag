@@ -40,7 +40,8 @@ CI (`.github/workflows/frontend.yml`) прогоняет typecheck, lint, format
 
 ## Docker
 
-Две вариации в одном мультистейдж-`Dockerfile` (последняя стадия — production) и `docker-compose.yml` с профилями:
+Две вариации в одном мультистейдж-`Dockerfile` (последняя стадия — production) и
+`compose.yaml` с профилями:
 
 ```powershell
 docker build --target prod -t rag-frontend:prod .
