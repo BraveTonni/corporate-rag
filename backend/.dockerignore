@@ -1,0 +1,17 @@
+.git
+.gitignore
+.venv
+__pycache__
+*.py[cod]
+.pytest_cache
+pytest-of-*
+.ruff_cache
+.mypy_cache
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite3
+tests
+# Reference documents are mounted when needed, not baked into the API image.
+knowledge
