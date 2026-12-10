@@ -1,5 +1,8 @@
 """Async client for the MinerU V1 Tasks API."""
 
+# Pyright cannot infer the shape of MinerU's dynamic JSON payloads.
+# pyright: reportUnknownArgumentType=false, reportUnknownMemberType=false, reportUnknownVariableType=false
+
 from __future__ import annotations
 
 import asyncio
@@ -40,7 +43,7 @@ class MinerUClient:
         tier: str | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
-        if not isinstance(base_url, str) or not base_url.strip():
+        if not base_url.strip():
             raise ValueError("base_url must not be empty")
         self._base_url = base_url.strip().rstrip("/")
         self._api_key = api_key.strip() if isinstance(api_key, str) and api_key.strip() else None

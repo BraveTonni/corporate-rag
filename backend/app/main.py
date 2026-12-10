@@ -1,7 +1,7 @@
 """FastAPI application factory and entrypoint."""
 
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -19,7 +19,7 @@ from app.knowledge.storage import KnowledgeStorage
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
     """Prepare and release application resources."""
     configure_logging(settings.log_level)
     KnowledgeStorage(settings.knowledge_dir).ensure_layout()

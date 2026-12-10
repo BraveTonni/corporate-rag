@@ -1,5 +1,8 @@
 """Extract readable text blocks from a MinerU output directory."""
 
+# MinerU JSON is a dynamic external format; strict checks still apply to our types.
+# pyright: reportUnknownArgumentType=false, reportUnknownMemberType=false, reportUnknownVariableType=false
+
 from __future__ import annotations
 
 import html

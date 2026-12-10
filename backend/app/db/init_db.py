@@ -1,8 +1,10 @@
 """Development helper for creating tables from ORM metadata."""
 
-from app import models  # noqa: F401  # Registers ORM models on Base.metadata.
+from app import models
 from app.db.base import Base
 from app.db.session import engine
+
+_ = models  # Register ORM models on Base.metadata.
 
 
 async def init_db() -> None:
