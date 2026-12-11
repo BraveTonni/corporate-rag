@@ -74,3 +74,14 @@ git push origin backend
 - Строгий `tsconfig.json` и `eslint.config.mjs` — не ослаблять ради быстрых правок.
 - `lib/api.ts` — единственная точка интеграции с бэкендом; не вызывать `fetch` из компонентов.
 - `notes/06-backend-contract.md` — общий язык с бэкенд-командой; менять контракт только синхронно.
+
+---
+
+## 7. Статус на момент пуша
+
+- Ветка `feat/rag-frontend` запушена в `origin`, HEAD `bc6c739`, remote tracking настроен.
+- PR: https://github.com/BraveTonni/hackaton/pull/new/feat/rag-frontend (base — `backend`).
+- Проверено: `origin/backend` — предок ветки, впереди 11 коммитов, позади 0 → слияние **fast-forward**, конфликтов нет.
+- CI `.github/workflows/frontend.yml` на PR прогонит `npm ci`, typecheck, lint, format:check и build.
+- Бэкенд в `origin/backend` уже реализован; фактический API и разрывы для интеграции — в [12-backend-integration.md](12-backend-integration.md).
+- Docker-образы локально не собирались (Docker не установлен); сборка проверяется на машине с Docker Desktop по чек-листу [11-docker.md](11-docker.md).
