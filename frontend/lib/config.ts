@@ -27,11 +27,13 @@ export const MODELS = [
 export const GROUP = "group";
 export const DEFAULT_ENTERPRISE = "mielta";
 
+// Demo tenant identifiers are stable contract values shared with the seed
+// corpus mapping; display names are intentionally generic for the public repo.
 export const ENTERPRISES = [
   { id: GROUP, name: "Группа компаний", short: "Группа" },
-  { id: "mielta", name: "Миэлта", short: "Миэлта" },
-  { id: "smartagro", name: "СмартАгро", short: "СмартАгро" },
-  { id: "agrodinamika", name: "Агродинамика", short: "Агродинамика" },
+  { id: "mielta", name: "Предприятие A", short: "Предприятие A" },
+  { id: "smartagro", name: "Предприятие B", short: "Предприятие B" },
+  { id: "agrodinamika", name: "Предприятие C", short: "Предприятие C" },
 ];
 
 export const KINDS = ["pdf", "docx", "md", "txt"] as const;
