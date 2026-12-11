@@ -22,7 +22,14 @@ RUN python -m pip install --no-cache-dir --upgrade \
         "pip>=26.2.2" \
         "setuptools>=78.1.1" \
         "msgpack>=1.2.3" \
-        "urllib3>=2.8.0"
+        "urllib3>=2.8.0" \
+    && rm -rf \
+        /usr/local/lib/python3.13/site-packages/setuptools \
+        /usr/local/lib/python3.13/site-packages/setuptools-*.dist-info \
+        /usr/local/lib/python3.13/site-packages/pkg_resources \
+        /usr/lib/python3/dist-packages/setuptools \
+        /usr/lib/python3/dist-packages/setuptools-*.dist-info \
+        /usr/lib/python3/dist-packages/pkg_resources
 
 WORKDIR /app
 
