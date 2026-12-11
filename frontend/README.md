@@ -4,25 +4,45 @@
 
 Это **база и прототип**: бэкенд (распознавание документов, эмбеддинги, вызов модели) подключается позже. Весь слой данных изолирован в [`lib/api.ts`](lib/api.ts), поэтому замена мок-движка на реальные эндпоинты не трогает компоненты.
 
-## Стек
+## Быстрый старт
 
-| Технология                      | Версия | Роль                                                                                                  |
-| ------------------------------- | ------ | ----------------------------------------------------------------------------------------------------- |
-| Next.js (App Router, Turbopack) | 16.5.1 | каркас, маршрутизация, SSR                                                                            |
-| React                           | 19.3.1 | UI                                                                                                    |
-| TypeScript                      | 5.9    | строгая типизация                                                                                     |
-| TailwindCSS                     | 4.3.5  | утилиты и токены дизайна (CSS-конфиг, без `tailwind.config`)                                          |
-| HeroUI (бывший NextUI)          | 3.2.9  | Button, Select, Drawer, Modal, AlertDialog, Slider, Switch, ProgressBar, Toast, Tooltip, ScrollShadow |
-| lucide-react                    | 1.90.0 | иконки                                                                                                |
-| react-markdown + remark-gfm     | 10 / 4 | рендер ответов                                                                                        |
+Локально нужны **Node.js 22** и npm — те же версии использует CI и Docker-образ.
+Docker нужен только для запуска в контейнере.
 
-## Запуск
+### В общем стеке (Docker)
+
+Из корня репозитория (frontend доступен на <http://localhost:3000>):
+
+```powershell
+.\scripts\up.ps1        # Windows PowerShell
+```
+
+```sh
+sh scripts/up.sh        # Linux, macOS, WSL, Git Bash
+```
+
+Скрипт создаёт `frontend/.env` из шаблона и поднимает стек целиком, включая
+production-сборку frontend.
+
+### Только frontend в Docker
+
+Из каталога `frontend/`:
+
+```powershell
+Copy-Item .env.example .env
+docker compose up --build                  # production-образ, http://localhost:3000
+```
+
+Hot reload в контейнере настраивается профилем `dev`, но сервисы `dev`/`prod`
+делят порт 3000 с сервисом `web`, поэтому надёжнее локальный `npm run dev` (см.
+[Docker](#docker)).
+
+### Локально
 
 ```powershell
 cd frontend
-npm install
+npm ci
 npm run dev        # http://localhost:3000
-npm run typecheck  # проверка типов
 npm run build      # production-сборка
 ```
 
@@ -36,7 +56,21 @@ npm run lint:fix      # автоисправления ESLint
 npm run format        # Prettier
 ```
 
+Отдельно: `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run build`.
+
 CI (`.github/workflows/frontend.yml`) прогоняет typecheck, lint, format:check и build на каждый push/PR. Детали политики, найденные проблемы и конвенции — в [`notes/09-quality.md`](notes/09-quality.md).
+
+## Стек
+
+| Технология                      | Версия | Роль                                                                                                  |
+| ------------------------------- | ------ | ----------------------------------------------------------------------------------------------------- |
+| Next.js (App Router, Turbopack) | 16.5.1 | каркас, маршрутизация, SSR                                                                            |
+| React                           | 19.3.1 | UI                                                                                                    |
+| TypeScript                      | 5.9    | строгая типизация                                                                                     |
+| TailwindCSS                     | 4.3.5  | утилиты и токены дизайна (CSS-конфиг, без `tailwind.config`)                                          |
+| HeroUI (бывший NextUI)          | 3.2.9  | Button, Select, Drawer, Modal, AlertDialog, Slider, Switch, ProgressBar, Toast, Tooltip, ScrollShadow |
+| lucide-react                    | 1.90.0 | иконки                                                                                                |
+| react-markdown + remark-gfm     | 10 / 4 | рендер ответов                                                                                        |
 
 ## Docker
 
@@ -46,11 +80,19 @@ CI (`.github/workflows/frontend.yml`) прогоняет typecheck, lint, format
 ```powershell
 docker build --target prod -t rag-frontend:prod .
 docker build --target dev -t rag-frontend:dev .
-docker compose --profile dev up --build      # hot reload, http://localhost:3000
-docker compose --profile prod up --build     # production-образ
+docker run --rm -p 3000:3000 rag-frontend:prod
 ```
 
-`prod`: `node:22-alpine`, standalone-сборка, non-root пользователь, healthcheck. `dev`: bind mount и polling для hot reload на Windows. Подробности и чек-лист — [`notes/11-docker.md`](notes/11-docker.md). Docker на машине не установлен, поэтому образы не собирались; `next build` с `output: "standalone"` проверен локально.
+`prod`: `node:22-alpine`, standalone-сборка, non-root пользователь, healthcheck. `dev`: bind mount и polling для hot reload на Windows. Подробности и чек-лист — [`notes/11-docker.md`](notes/11-docker.md).
+
+Известное ограничение: сервис `web` (production) не имеет профиля и всегда
+публикует порт 3000, а `dev`/`prod` используют тот же порт, поэтому команды с
+`--profile dev`/`--profile prod` конфликтуют с `web` и требуют проверки при
+доработке compose (см. [docs/infrastructure/compose.md](../docs/infrastructure/compose.md#7-caveats)).
+Для разработки используйте `npm run dev`; весь стек из корня репозитория
+поднимается через `scripts/up.*` (сервис `web`).
+
+Docker на машине не установлен, поэтому образы не собирались; `next build` с `output: "standalone"` проверен локально.
 
 ## Экраны
 
@@ -123,7 +165,7 @@ lib/
 4. Настроить `NEXT_PUBLIC_API_URL`, отключить persist в `lib/store.tsx`.
 5. В `lib/stages.ts` заменить имитацию на чтение `ReadableStream` из `POST /api/chat`.
 
-Бэкенд уже реализован (FastAPI, MinerU, BM25, DeepSeek). Фактический API, маппинг полей и разрывы, которые нужно закрыть вдвоём (групповой режим, SSE-стриминг, справочник предприятий, chunks-endpoint), — в [`notes/12-backend-integration.md`](notes/12-backend-integration.md). Пока по умолчанию работает мок-режим, переключение — через адаптер `lib/api.ts`.
+Бэкенд уже реализован (FastAPI, MinerU, BM25, DeepSeek) и запускается вместе с frontend корневым [`compose.yaml`](../compose.yaml) на <http://localhost:8000>. Фактический API, маппинг полей и разрывы, которые нужно закрыть вдвоём (групповой режим, SSE-стриминг, справочник предприятий, chunks-endpoint), — в [`notes/12-backend-integration.md`](notes/12-backend-integration.md). Пока по умолчанию работает мок-режим, переключение — через адаптер `lib/api.ts`.
 
 ## Анализ и план
 
