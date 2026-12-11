@@ -1,116 +1,29 @@
-"""API tests for knowledge documents, search and grounded answers."""
-
-from collections.abc import AsyncIterator
-from pathlib import Path
+"""HTTP contract tests for knowledge documents, search and grounded answers."""
 
 import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api.deps import get_knowledge_storage, get_llm_client, get_s3_storage
-from app.integrations.llm import LLMError, LLMTimeoutError
 from app.integrations.s3 import S3StorageError
 from app.knowledge.storage import KnowledgeStorage
 from app.main import app
-from app.models.knowledge import KnowledgeChunk, KnowledgeDocument, KnowledgeDocumentStatus
+from app.models.knowledge import KnowledgeDocumentStatus
 from app.repositories.knowledge import KnowledgeRepository
+from tests.support import (
+    FailingLLM,
+    FakeLLM,
+    FakeS3,
+    TimeoutLLM,
+    UpstreamErrorLLM,
+    add_document_with_chunks,
+)
 
 pytestmark = pytest.mark.asyncio
 
 
-class FakeLLM:
-    """Deterministic LLM double that records prompts."""
-
-    is_configured = True
-
-    def __init__(self, answer: str = "Ответ на основе документов [1].") -> None:
-        self.answer = answer
-        self.calls: list[tuple[str, str]] = []
-
-    async def complete(self, system_prompt: str, user_prompt: str) -> str:
-        self.calls.append((system_prompt, user_prompt))
-        return self.answer
-
-
-class FailingLLM:
-    """LLM double that fails if it is called unexpectedly."""
-
-    is_configured = True
-
-    async def complete(self, system_prompt: str, user_prompt: str) -> str:
-        raise AssertionError("LLM must not be called for an empty context")
-
-
-class TimeoutLLM:
-    is_configured = True
-
-    async def complete(self, system_prompt: str, user_prompt: str) -> str:
-        raise LLMTimeoutError("timeout")
-
-
-class UpstreamErrorLLM:
-    is_configured = True
-
-    async def complete(self, system_prompt: str, user_prompt: str) -> str:
-        raise LLMError("upstream failed")
-
-
-class FakeS3:
-    """Object storage double that records uploaded keys."""
-
-    def __init__(self, error: Exception | None = None) -> None:
-        self.objects: dict[str, bytes] = {}
-        self.error = error
-
-    def put_object(self, key: str, body: bytes, content_type: str = "") -> None:
-        if self.error is not None:
-            raise self.error
-        self.objects[key] = body
-
-
-@pytest.fixture
-def storage(tmp_path: Path) -> KnowledgeStorage:
-    knowledge_storage = KnowledgeStorage(tmp_path / "knowledge")
-    knowledge_storage.ensure_layout()
-    return knowledge_storage
-
-
 def override_storage(knowledge_storage: KnowledgeStorage) -> None:
     app.dependency_overrides[get_knowledge_storage] = lambda: knowledge_storage
-
-
-async def add_document_with_chunks(
-    session_factory: async_sessionmaker[AsyncSession],
-    enterprise_id: str,
-    title: str,
-    contents: list[str],
-    status: str = KnowledgeDocumentStatus.PROCESSED.value,
-) -> int:
-    async with session_factory() as session:
-        document = KnowledgeDocument(
-            enterprise_id=enterprise_id,
-            title=title,
-            source_filename=f"{title}.txt",
-            source_path=f"external/{title}.txt",
-            content_hash=f"hash-{enterprise_id}-{title}",
-            status=status,
-            chunk_count=len(contents),
-        )
-        session.add(document)
-        await session.flush()
-        for index, content in enumerate(contents):
-            session.add(
-                KnowledgeChunk(
-                    document_id=document.id,
-                    enterprise_id=enterprise_id,
-                    chunk_index=index,
-                    page=index + 1,
-                    section="Раздел",
-                    content=content,
-                )
-            )
-        await session.commit()
-        return document.id
 
 
 async def test_upload_document(client: AsyncClient, storage: KnowledgeStorage) -> None:
@@ -530,9 +443,3 @@ async def test_document_id_out_of_range_rejected(
 
     # Assert
     assert response.status_code == 422
-
-
-@pytest.fixture(autouse=True)
-async def cleanup_client() -> AsyncIterator[None]:
-    yield
-    app.dependency_overrides.clear()

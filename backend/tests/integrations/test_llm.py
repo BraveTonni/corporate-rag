@@ -227,3 +227,49 @@ async def test_base_url_with_chat_completions_suffix_is_not_duplicated() -> None
     # Assert
     assert result == "Ответ"
     assert str(captured[0].url) == f"{BASE_URL}/chat/completions"
+
+
+async def test_transport_error_raises_generic_llm_error() -> None:
+    # Arrange
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("connection refused", request=request)
+
+    client = _client(handler)
+
+    # Act
+    with pytest.raises(LLMError) as excinfo:
+        await client.complete("system", "user")
+
+    # Assert
+    assert type(excinfo.value) is LLMError
+    assert str(excinfo.value) == "LLM request failed"
+
+
+async def test_non_object_json_raises_response_error() -> None:
+    # Arrange
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=[{"choices": []}])
+
+    client = _client(handler)
+
+    # Act
+    with pytest.raises(LLMResponseError, match="not a JSON object"):
+        await client.complete("system", "user")
+
+    # Assert
+    # A JSON array is not a valid OpenAI-compatible response object.
+
+
+async def test_non_object_choice_raises_response_error() -> None:
+    # Arrange
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"choices": ["not a choice"]})
+
+    client = _client(handler)
+
+    # Act
+    with pytest.raises(LLMResponseError, match="invalid choice"):
+        await client.complete("system", "user")
+
+    # Assert
+    # A malformed choice entry must be rejected instead of silently ignored.

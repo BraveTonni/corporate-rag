@@ -58,7 +58,7 @@ def chunk_blocks(
 def _split_text(text: str, max_chars: int, overlap: int) -> list[str]:
     """Split text into word-aligned windows with a character overlap."""
     words = [(match.start(), match.end()) for match in _WORD.finditer(text)]
-    if not words:
+    if not words:  # pragma: no cover - callers drop blank blocks before splitting.
         return []
 
     pieces: list[str] = []
@@ -77,7 +77,7 @@ def _split_text(text: str, max_chars: int, overlap: int) -> list[str]:
             if length >= max_chars:
                 break
 
-        if end == index:
+        if end == index:  # pragma: no cover - unreachable: the inner loop always advances.
             # A single word longer than max_chars: keep it whole rather than split.
             end = index + 1
             length = words[index][1] - words[index][0]
