@@ -13,7 +13,7 @@ import { SourcesList, SourcesPanel } from "./SourcesPanel";
 export function ChatView() {
   const { active, scope, send, stop, retry, rate, newThread } = useStore();
   const [value, setValue] = useState("");
-  const [panel, setPanel] = useState(true);
+  const [hiddenFor, setHiddenFor] = useState<string | null>(null);
   const wide = useMedia("(min-width: 1280px)");
   const sheets = useOverlayState();
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -22,6 +22,8 @@ export function ChatView() {
   const streaming = messages.some((message) => message.status === "streaming");
   const lastAnswer = [...messages].reverse().find((message) => message.role === "assistant");
   const cites = lastAnswer?.cites ?? [];
+  const hasCites = cites.length > 0;
+  const open = wide && hasCites && hiddenFor !== lastAnswer?.id;
 
   const ask = (question: string) => {
     send(question);
@@ -46,8 +48,12 @@ export function ChatView() {
   }, [streaming, stop]);
 
   const toggle = () => {
-    if (wide) setPanel((open) => !open);
-    else sheets.open();
+    if (!hasCites) return;
+    if (!wide) {
+      sheets.open();
+      return;
+    }
+    setHiddenFor((current) => (current === lastAnswer?.id ? null : (lastAnswer?.id ?? null)));
   };
 
   return (
@@ -55,18 +61,25 @@ export function ChatView() {
       <section className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-3 md:px-4">
           <h1 className="truncate text-sm font-medium">{active?.title ?? "Новый чат"}</h1>
-          <span className="hidden shrink-0 rounded-md bg-subtle px-1.5 py-0.5 text-[11px] text-muted sm:inline">
-            {scopeLabel(scope)}
-          </span>
+          <span className="hidden shrink-0 text-[12px] text-muted sm:inline">{scopeLabel(scope)}</span>
           <div className="ml-auto flex items-center gap-1">
-            <Tooltip>
-              <Tooltip.Trigger>
-                <Button variant="ghost" size="sm" isIconOnly aria-label="Источники ответа" onPress={toggle}>
-                  <PanelRight className="size-4" />
-                </Button>
-              </Tooltip.Trigger>
-              <Tooltip.Content>Источники ответа</Tooltip.Content>
-            </Tooltip>
+            {hasCites ? (
+              <Tooltip>
+                <Tooltip.Trigger>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    isIconOnly
+                    aria-label="Источники ответа"
+                    aria-expanded={open}
+                    onPress={toggle}
+                  >
+                    <PanelRight className="size-4" />
+                  </Button>
+                </Tooltip.Trigger>
+                <Tooltip.Content>Источники ответа</Tooltip.Content>
+              </Tooltip>
+            ) : null}
             <Tooltip>
               <Tooltip.Trigger>
                 <Button variant="ghost" size="sm" isIconOnly aria-label="Новый чат" onPress={newThread}>
@@ -92,7 +105,11 @@ export function ChatView() {
         />
       </section>
 
-      {panel ? <SourcesPanel cites={cites} /> : null}
+      <div className="sources-panel hidden xl:flex" data-open={open} aria-hidden={!open} inert={!open}>
+        <div className="sources-inner flex h-full shrink-0 flex-col border-l border-line bg-layer-1">
+          <SourcesPanel cites={cites} />
+        </div>
+      </div>
 
       <Drawer state={sheets}>
         <Drawer.Backdrop>
@@ -102,7 +119,7 @@ export function ChatView() {
               <Drawer.Header>
                 <Drawer.Heading>Источники</Drawer.Heading>
               </Drawer.Header>
-              <Drawer.Body className="p-3">
+              <Drawer.Body className="px-4 py-2">
                 <SourcesList cites={cites} />
               </Drawer.Body>
             </Drawer.Dialog>
