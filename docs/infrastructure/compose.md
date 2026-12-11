@@ -161,6 +161,19 @@ Copy-Item frontend/.env.example frontend/.env
 
 ## 5. Запуск и остановка
 
+Один скрипт из корня репозитория создаёт недостающие env-файлы из шаблонов и
+запускает `docker compose up --build`:
+
+```powershell
+.\scripts\up.ps1
+```
+
+```sh
+sh scripts/up.sh
+```
+
+Эквивалентные явные команды:
+
 ```powershell
 # весь стек (без MinerU)
 docker compose up --build
@@ -210,7 +223,8 @@ docker compose -f compose.yaml --profile mineru config > $null
 ## 7. Caveats
 
 1. **Три env-файла обязательны для root-запуска.** Без `backend/.env` или
-   `frontend/.env` compose не сможет подставить переменные.
+   `frontend/.env` compose не сможет подставить переменные; скрипты
+   `scripts/up.ps1` и `scripts/up.sh` создают их из шаблонов автоматически.
 2. **Модульный запуск backend отдельно** требует `POSTGRES_*` и `S3_*` в
    `backend/.env`: compose-модуль ссылается на них, хотя шаблон их не содержит.
 3. **MinerU не входит в depends_on.** API стартует без него; ошибка обработки
