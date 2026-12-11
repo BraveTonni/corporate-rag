@@ -1,2 +1,4 @@
-qdrant/data/*
-!qdrant/data/.gitkeep
+# Runtime storage created by the qdrant container (bind mount ./data).
+# Patterns are relative to this directory, so no `qdrant/` prefix here.
+data/*
+!data/.gitkeep

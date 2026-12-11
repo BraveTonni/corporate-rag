@@ -1,2 +1,4 @@
-infra/seaweedfs/data/*
-!infra/seaweedfs/data/.gitkeep
+# Runtime data created by the seaweedfs container (bind mount ./data).
+# Patterns are relative to this directory, so no `infra/seaweedfs/` prefix here.
+data/*
+!data/.gitkeep
