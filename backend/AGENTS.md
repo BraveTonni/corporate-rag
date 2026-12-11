@@ -18,7 +18,8 @@ uv и Docker Compose. Локально используется SQLite, в Docke
   Секреты и API-ключи (LLM, S3, PostgreSQL) не попадают в репозиторий, логи и
   ответы API.
 - Коммит и push — обязательная часть рабочего процесса: после каждого логически
-  завершённого изменения сразу делаем conventional commit и push в `origin/backend`.
+  завершённого изменения сразу делаем conventional commit и push в `origin/main`
+  (или в текущую рабочую ветку, если задача явно про отдельную ветку).
   Не оставляем изменения незакоммиченными. Исключение — только явная просьба
   пользователя не коммитить.
 
@@ -145,7 +146,10 @@ knowledge/
 
 ## Тесты
 
-- `uv run pytest` — обязательный минимум перед завершением задачи.
+- `uv run pytest --cov=app --cov-report=term-missing --cov-fail-under=100` —
+  обязательный минимум перед завершением задачи; покрытие `app/` должно быть 100%.
+- Тесты лежат послойно: `tests/api`, `tests/services`, `tests/repositories`,
+  `tests/integrations`, `tests/knowledge`, `tests/core`, `tests/system`.
 - Каждый тест пишем по принципу **AAA — Arrange → Act → Assert**:
   - **Arrange** — подготовка данных, фикстур, фейков и состояния;
   - **Act** — одно целевое действие (HTTP-запрос, вызов сервиса);
@@ -177,7 +181,7 @@ knowledge/
 - Один коммит — одна логическая задача. Не смешиваем рефакторинг, фичу и тесты
   в одном коммите, если можно разделить.
 - После каждого логически завершённого изменения сразу выполняем:
-  `git add <файлы> && git commit -m "<type>(scope): ..." && git push origin backend`.
+  `git add <файлы> && git commit -m "<type>(scope): ..." && git push origin main`.
   Push делается сразу, не откладывается до конца сессии.
 - Перед коммитом: `git status`, проверить, что не добавлены `.env`, `.venv`,
   сырые документы и секреты.
@@ -189,4 +193,4 @@ knowledge/
 3. `uv run pytest`, `uv run pyright`, `ruff check`, `ruff format --check` зелёные.
 4. Обновлены `.env.example` и README, если добавлены настройки или эндпоинты.
 5. Нет новых секретов, бинарных данных и сгенерированных файлов в git.
-6. Изменение закоммичено conventional commit и запушено в `origin/backend`.
+6. Изменение закоммичено conventional commit и запушено в `origin/main`.

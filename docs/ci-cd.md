@@ -63,7 +63,7 @@ github.ref }}`, `cancel-in-progress: true`.
   4. `uv run ruff check .`;
   5. `uv run ruff format --check .`;
   6. `uv run pyright`;
-  7. `uv run pytest -q`.
+  7. `uv run pytest --cov=app --cov-report=term-missing --cov-fail-under=100`.
 
 Любая ненулевая команда валит job. Это гейт качества backend: линт, формат,
 типы (strict для `app`), тесты.
@@ -177,7 +177,6 @@ CI.
 | Деплоя (backend/frontend) | CI только проверяет, ничего не публикует |
 | Публикации Docker-образов | образы остаются локальными/в кэше |
 | Интеграционных тестов с реальными PostgreSQL/MinerU/LLM | проверяются только моки/unit |
-| Проверки покрытия (coverage) | `pytest-cov` есть в dev-зависимостях, но CI запускает `pytest -q` без coverage; порог не задан |
 | Проверки Markdown-ссылок | docs могут содержать битые ссылки |
 | Линта/тестов frontend | только typecheck/lint/format/build |
 | CodeQL/SAST | нет |
@@ -196,7 +195,7 @@ uv sync --frozen
 uv run ruff check .
 uv run ruff format --check .
 uv run pyright
-uv run pytest -q
+uv run pytest --cov=app --cov-report=term-missing --cov-fail-under=100
 ```
 
 Frontend:
