@@ -84,7 +84,7 @@ docker compose --profile mineru up --build
 | Параметр | Значение |
 | --- | --- |
 | build | `backend/Dockerfile` |
-| image | `${API_IMAGE}` |
+| image | `${API_IMAGE}` (`pull_policy: build` — образ только локальный) |
 | порт | `${API_BIND}:${API_PORT}:8000` |
 | env | `APP_ENV`, `DEBUG`, `DATABASE_URL` (собирается из `POSTGRES_*`), `AUTO_CREATE_TABLES`, `CORS_ORIGINS`, `KNOWLEDGE_*`, `S3_*`, `MINERU_*`, `RAG_*`, `LLM_*` |
 | volume | `./knowledge:/app/knowledge` |
@@ -219,7 +219,12 @@ docker compose -f compose.yaml --profile mineru config > $null
 5. **Qdrant запускается, но не подключён** к backend; это задел.
 6. **Docs-only изменения не запускают CI**: path-фильтры workflow не включают
    `docs/**`; см. [../ci-cd.md](../ci-cd.md).
-7. **Версии образов** берутся из `infra/.env` (`POSTGRES_IMAGE`,
+7. **Локальные теги не тянутся из реестра.** `api`, `web`/`prod` и `mineru`
+   собираются под тегами `${API_IMAGE}`, `${FRONTEND_IMAGE}`, `${MINERU_IMAGE}`
+   (по умолчанию `*:local`). У этих сервисов задан `pull_policy: build`, иначе
+   Compose сначала пробует скачать образ из Docker Hub и пишет
+   `pull access denied ... repository does not exist` перед сборкой.
+8. **Версии образов** берутся из `infra/.env` (`POSTGRES_IMAGE`,
    `SEAWEEDFS_IMAGE`, `QDRANT_IMAGE`, `MINERU_*`) и обновляются Dependabot.
 
 ---

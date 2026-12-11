@@ -61,6 +61,8 @@ services:
         MINERU_VERSION: ${MINERU_VERSION}
         MINERU_BASE_IMAGE: ${MINERU_BASE_IMAGE}
     image: ${MINERU_IMAGE}
+    # Image tag is local-only; never probe Docker Hub for it.
+    pull_policy: build
     profiles: ["mineru"]
     entrypoint: ["mineru-kit"]
     command:

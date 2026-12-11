@@ -4,6 +4,8 @@ services:
       context: .
       dockerfile: Dockerfile
     image: ${API_IMAGE}
+    # Image tag is local-only; never probe Docker Hub for it.
+    pull_policy: build
     init: true
     ports:
       - "${API_BIND}:${API_PORT}:8000"
