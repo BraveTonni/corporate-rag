@@ -122,6 +122,8 @@ lib/
 4. Настроить `NEXT_PUBLIC_API_URL`, отключить persist в `lib/store.tsx`.
 5. В `lib/stages.ts` заменить имитацию на чтение `ReadableStream` из `POST /api/chat`.
 
+Бэкенд уже реализован (FastAPI, MinerU, BM25, DeepSeek). Фактический API, маппинг полей и разрывы, которые нужно закрыть вдвоём (групповой режим, SSE-стриминг, справочник предприятий, chunks-endpoint), — в [`notes/12-backend-integration.md`](notes/12-backend-integration.md). Пока по умолчанию работает мок-режим, переключение — через адаптер `lib/api.ts`.
+
 ## Анализ и план
 
 Вся аналитика — в [`notes/`](notes/): базовый функционал RAG, разбор 12 продуктов, UX-паттерны и информационная архитектура, стек и грабли HeroUI v3, справочник API компонентов, итоговый план [`notes/PLAN.md`](notes/PLAN.md) и контракт бэкенда.

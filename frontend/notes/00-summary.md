@@ -73,4 +73,5 @@ RAG — конвейер, а не модель: корпус документо�
 | [09-quality.md](09-quality.md) | строгая типизация, ESLint, Prettier, CI: политика, конфиги, найденные проблемы и результаты |
 | [10-merge.md](10-merge.md) | состояние ветки, порядок merge с backend, риски, откат |
 | [11-docker.md](11-docker.md) | Docker-образы production и development, compose, команды запуска |
+| [12-backend-integration.md](12-backend-integration.md) | фактический API бэкенда, маппинг полей, разрывы (группа, стриминг, chunks) и план интеграции |
 | [PLAN.md](PLAN.md) | план реализации: экраны, данные, файлы, этапы, приёмка |
