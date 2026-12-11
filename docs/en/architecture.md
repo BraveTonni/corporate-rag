@@ -291,10 +291,9 @@ flowchart TB
   `app/core/config.py` the default is `None`; the DeepSeek URL is set in
   `.env.example`. The source of truth is the code; see
   [backend/configuration.md](backend/configuration.md).
-- `frontend/notes/12-backend-integration.md` refers to commit `2e1ef93` as the
-  backend state; the current code was verified at commit `648da1a` (the
-  documentation was merged into `main` in merge commit `c586550`). The
-  documentation is reconciled with `648da1a`.
+- `frontend/notes/12-backend-integration.md` refers to an older backend
+  state; the documentation was reconciled with the current code on `main` at
+  the time of the last doc update.
 - CORS by default allows `http://localhost:5173`, while the frontend runs on
   `http://localhost:3000`; for real integration, `CORS_ORIGINS` needs port
   3000. This is noted in [frontend/integration.md](frontend/integration.md).

@@ -21,8 +21,8 @@ Text documents (`.md`, `.txt`, `.html`, `.htm`) are indexed without MinerU;
 binary formats use MinerU or a previously saved
 `knowledge/processed/<slug>/mineru` result.
 
-The contract was generated from the actual `backend/app` code (branch `main`,
-commit `648da1a`) and describes **only endpoints that really exist**. OpenAPI
+The contract was generated from the actual `backend/app` code on branch
+`main` and describes **only endpoints that really exist**. OpenAPI
 is available on the running service: `/openapi.json`, Swagger UI — `/docs`,
 ReDoc — `/redoc`.
 

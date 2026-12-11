@@ -219,8 +219,8 @@ A detailed review of the quality policy — in
   `.txt`.
 - The notes assign the frontend to 4 enterprises + a group; in fact `config.ts`
   has five entries: `group`, `north`, `south`, `logistics`, `service`.
-- `frontend/notes/12-backend-integration.md` describes the backend state at
-  commit `2e1ef93`; the current code was verified at commit `648da1a`.
+- `frontend/notes/12-backend-integration.md` describes an older backend
+  state; the current code was verified against `main` at the last doc update.
 - The behavior of the compose profiles `web`/`dev`/`prod` on one port needs
   checking.
 

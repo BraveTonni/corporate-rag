@@ -290,10 +290,9 @@ flowchart TB
   https://api.deepseek.com/v1`, но в коде `app/core/config.py` значение по
   умолчанию — `None`; DeepSeek-URL задаётся в `.env.example`. Источник истины —
   код; см. [backend/configuration.md](backend/configuration.md).
-- `frontend/notes/12-backend-integration.md` ссылается на коммит `2e1ef93` как
-  на состояние backend; актуальный код проверен на коммите `648da1a`
-  (документация влита в `main` merge-коммитом `c586550`). Документация сверена
-  с `648da1a`.
+- `frontend/notes/12-backend-integration.md` ссылается на более старое
+  состояние backend; документация сверена с актуальным кодом `main` на момент
+  последнего обновления документа.
 - CORS по умолчанию разрешает `http://localhost:5173`, а frontend работает на
   `http://localhost:3000`; для реальной интеграции нужен `CORS_ORIGINS` с
   портом 3000. Это отмечено в [frontend/integration.md](frontend/integration.md).

@@ -7,15 +7,13 @@ no binary artifacts or external wikis. The source of truth is the code in this
 repository; when they disagree, the documentation is considered outdated and is
 fixed together with the code.
 
-**What is described:** a corporate RAG system for the «Нефрит» group of
+**What is described:** a corporate RAG system for a demo group of
 companies: FastAPI backend, PostgreSQL, SeaweedFS S3, Qdrant, MinerU and
 DeepSeek, plus a Next.js frontend, Docker Compose infrastructure and CI/CD.
 
-**State of the code the documentation was verified against:** branch `main`,
-commit `648da1a` (`chore(backend): add pytest-cov for coverage gates`). The
-documentation was merged into `main` in merge commit `c586550`; at creation
-time it was verified against commit `f356d73`, after which only the `pytest-cov`
-dev dependency was added to `main`.
+**State of the code the documentation was verified against:** the `main`
+branch at the time each document was last updated; the git history of each
+file shows the exact verification point.
 
 ---
 
