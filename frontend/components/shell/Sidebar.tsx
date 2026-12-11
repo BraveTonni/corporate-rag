@@ -1,37 +1,49 @@
 "use client";
 
+import Link from "next/link";
 import { Button, ScrollShadow, Separator, cn } from "@heroui/react";
 import { Database, MessageSquare, Plus, Settings, Trash2 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { plural } from "@/lib/format";
-import { scopeLabel } from "@/lib/scope";
 import { Mark } from "@/components/brand/Mark";
 import { NavItem } from "./NavItem";
+import { ScopePicker } from "./ScopePicker";
+import { ThemeToggle } from "./ThemeToggle";
 
 type Props = {
   onNavigate?: () => void;
 };
 
 export function Sidebar({ onNavigate }: Props) {
-  const { threads, activeId, docs, scope, newThread, openThread, removeThread, clearHistory } = useStore();
+  const { threads, activeId, docs, newThread, openThread, removeThread, clearHistory } = useStore();
   const ready = docs.filter((doc) => doc.status === "ready").length;
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-14 shrink-0 items-center gap-2.5 px-4">
-        <Mark className="size-6 shrink-0 text-accent" />
-        <div className="min-w-0">
-          <div className="truncate text-sm leading-tight font-semibold tracking-tight">RAG Studio</div>
-          <div className="truncate text-[11px] leading-tight text-muted">{scopeLabel(scope)}</div>
+      <div className="shrink-0 px-3 pt-3">
+        <div className="flex h-8 items-center justify-between gap-2 px-1">
+          <Link
+            href="/"
+            onClick={() => onNavigate?.()}
+            className="flex min-w-0 items-center gap-2 rounded-md focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+          >
+            <Mark className="size-6 shrink-0 text-accent" />
+            <span className="truncate text-sm font-semibold tracking-tight">RAG Studio</span>
+          </Link>
+          <div className="hidden md:block">
+            <ThemeToggle />
+          </div>
         </div>
-      </div>
 
-      <div className="px-3">
+        <div className="mt-3">
+          <ScopePicker />
+        </div>
+
         <Button
           variant="secondary"
           size="sm"
           fullWidth
-          className="press justify-start"
+          className="press mt-2 justify-start"
           onPress={() => {
             newThread();
             onNavigate?.();
@@ -42,7 +54,7 @@ export function Sidebar({ onNavigate }: Props) {
         </Button>
       </div>
 
-      <nav className="mt-3 flex flex-col gap-0.5 px-2">
+      <nav className="mt-4 flex flex-col gap-0.5 px-2">
         <NavItem href="/" label="Чат" icon={MessageSquare} onNavigate={onNavigate} />
         <NavItem href="/sources" label="База знаний" icon={Database} onNavigate={onNavigate} />
         <NavItem href="/settings" label="Настройки" icon={Settings} onNavigate={onNavigate} />

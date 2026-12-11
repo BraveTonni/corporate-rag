@@ -1,6 +1,6 @@
 "use client";
 
-import { ListBox, Select, cn } from "@heroui/react";
+import { ListBox, Select } from "@heroui/react";
 import { Building2 } from "lucide-react";
 import { ENTERPRISES } from "@/lib/config";
 import { useStore } from "@/lib/store";
@@ -13,11 +13,11 @@ export function ScopePicker() {
       aria-label="Область данных"
       value={scope}
       onChange={(value) => setScope(String(value ?? "group"))}
-      className="w-[200px] sm:w-[220px] md:w-[240px]"
+      className="w-full"
     >
-      <Select.Trigger className={cn("h-9 gap-2 overflow-hidden rounded-lg bg-subtle px-2.5 text-sm whitespace-nowrap")}>
+      <Select.Trigger className="h-9 w-full justify-start gap-2 overflow-hidden rounded-lg border-transparent bg-subtle px-2.5 text-[13px] whitespace-nowrap hover:bg-subtle-hover">
         <Building2 className="size-4 shrink-0 text-muted" />
-        <Select.Value className="truncate" />
+        <Select.Value className="truncate text-left" />
         <Select.Indicator />
       </Select.Trigger>
       <Select.Popover>
