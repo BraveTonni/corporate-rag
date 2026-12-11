@@ -20,3 +20,4 @@ knowledge/external/*
 !knowledge/external/.gitkeep
 knowledge/processed/*
 !knowledge/processed/.gitkeep
+.tmp_docs/

@@ -273,3 +273,128 @@ async def test_non_object_choice_raises_response_error() -> None:
 
     # Assert
     # A malformed choice entry must be rejected instead of silently ignored.
+
+
+def _sse_handler(
+    frames: list[str],
+    captured: list[httpx.Request] | None = None,
+    status_code: int = 200,
+) -> Handler:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if captured is not None:
+            captured.append(request)
+        if status_code != 200:
+            return httpx.Response(status_code, json={"error": "upstream"})
+        body = "".join(f"data: {frame}\n\n" for frame in frames)
+        return httpx.Response(
+            200,
+            content=body.encode(),
+            headers={"content-type": "text/event-stream"},
+        )
+
+    return handler
+
+
+async def _collect(client: LLMClient) -> list[str]:
+    return [delta async for delta in client.stream("system", "user")]
+
+
+async def test_stream_yields_text_deltas_and_requests_streaming() -> None:
+    # Arrange
+    captured: list[httpx.Request] = []
+    frames = [
+        json.dumps({"choices": [{"delta": {"content": "Монтаж "}}]}),
+        json.dumps({"choices": [{"delta": {"content": "оборудования"}}]}),
+        "[DONE]",
+    ]
+    client = _client(_sse_handler(frames, captured))
+
+    # Act
+    deltas = await _collect(client)
+
+    # Assert
+    assert deltas == ["Монтаж ", "оборудования"]
+    payload = json.loads(captured[0].content)
+    assert payload["stream"] is True
+    assert captured[0].headers["authorization"] == f"Bearer {API_KEY}"
+
+
+async def test_stream_ignores_service_and_malformed_frames() -> None:
+    # Arrange
+    frames = [
+        "not-json",
+        json.dumps([1, 2, 3]),
+        json.dumps({"choices": []}),
+        json.dumps({"choices": ["not a choice"]}),
+        json.dumps({"choices": [{"delta": {"role": "assistant"}}]}),
+        json.dumps({"choices": [{"delta": "not a mapping"}]}),
+        json.dumps({"choices": [{"delta": {"content": None}}]}),
+        json.dumps({"choices": [{"delta": {"content": 42}}]}),
+        json.dumps({"choices": [{"delta": {"content": "Текст"}}]}),
+    ]
+    body = "event: ping\n\n: comment\n\n" + "".join(f"data: {frame}\n\n" for frame in frames)
+    client = _client(lambda request: httpx.Response(200, content=body.encode()))
+
+    # Act
+    deltas = await _collect(client)
+
+    # Assert
+    assert deltas == ["Текст"]
+
+
+@pytest.mark.parametrize("base_url", [None, "", "   "])
+async def test_stream_rejects_unconfigured_client(base_url: str | None) -> None:
+    # Arrange
+    client = _client(_sse_handler([]), base_url=base_url)
+
+    # Act
+    with pytest.raises(LLMNotConfiguredError):
+        await _collect(client)
+
+    # Assert
+    # An unconfigured streaming client must fail before any network request.
+
+
+@pytest.mark.parametrize("status_code", [429, 500])
+async def test_stream_maps_http_errors_without_body(status_code: int) -> None:
+    # Arrange
+    client = _client(_sse_handler([], status_code=status_code))
+
+    # Act
+    with pytest.raises(LLMError) as excinfo:
+        await _collect(client)
+
+    # Assert
+    assert str(status_code) in str(excinfo.value)
+    assert "upstream" not in str(excinfo.value)
+
+
+async def test_stream_timeout_raises_timeout_error() -> None:
+    # Arrange
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("timeout details", request=request)
+
+    client = _client(handler)
+
+    # Act
+    with pytest.raises(LLMTimeoutError) as excinfo:
+        await _collect(client)
+
+    # Assert
+    assert "timeout details" not in str(excinfo.value)
+
+
+async def test_stream_transport_error_raises_llm_error() -> None:
+    # Arrange
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("connection details", request=request)
+
+    client = _client(handler)
+
+    # Act
+    with pytest.raises(LLMError) as excinfo:
+        await _collect(client)
+
+    # Assert
+    assert str(excinfo.value) == "LLM request failed"
+

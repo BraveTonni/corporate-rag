@@ -1,5 +1,6 @@
 """Reusable FastAPI dependencies."""
 
+from collections.abc import Awaitable, Callable
 from typing import Annotated
 
 from fastapi import Depends
@@ -10,7 +11,10 @@ from app.db.session import get_session
 from app.integrations.llm import LLMClient
 from app.integrations.s3 import S3ObjectStorage, get_configured_s3_storage
 from app.knowledge.storage import KnowledgeStorage
+from app.repositories.evaluation import EvaluationRepository
 from app.repositories.knowledge import KnowledgeRepository
+from app.services.evaluation import EvaluationService
+from app.services.evaluation_jobs import run_evaluation_job
 from app.services.knowledge import KnowledgeDocumentService
 from app.services.rag import RagService
 from app.services.retrieval import KnowledgeRetrievalService
@@ -47,6 +51,8 @@ def get_knowledge_document_service(
         session=session,
         storage=storage,
         s3=s3,
+        chunk_size=settings.knowledge_chunk_size,
+        chunk_overlap=settings.knowledge_chunk_overlap,
     )
 
 
@@ -96,3 +102,28 @@ def get_rag_service(
 
 
 RagServiceDep = Annotated[RagService, Depends(get_rag_service)]
+
+
+def get_evaluation_service(session: SessionDep) -> EvaluationService:
+    """Build the batch evaluation service."""
+    return EvaluationService(
+        repository=EvaluationRepository(session),
+        session=session,
+        team_name=settings.evaluation_team_name,
+        question_timeout_seconds=settings.evaluation_question_timeout_seconds,
+        run_timeout_seconds=settings.evaluation_run_timeout_seconds,
+        max_questions=settings.evaluation_max_questions,
+    )
+
+
+EvaluationServiceDep = Annotated[EvaluationService, Depends(get_evaluation_service)]
+
+EvaluationRunner = Callable[[int, str], Awaitable[None]]
+
+
+def get_evaluation_runner() -> EvaluationRunner:
+    """Return the background job that executes a batch run."""
+    return run_evaluation_job
+
+
+EvaluationRunnerDep = Annotated[EvaluationRunner, Depends(get_evaluation_runner)]

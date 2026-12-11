@@ -15,20 +15,20 @@ logger = logging.getLogger(__name__)
 
 async def process_document_job(document_id: int, enterprise_id: str) -> None:
     """Process one document in an isolated session and persist the final status."""
-    if not settings.mineru_api_url:
-        logger.error("MinerU is not configured; document %s was not processed", document_id)
-        return
-
     async with async_session_factory() as session:
         repository = KnowledgeRepository(session)
         storage = KnowledgeStorage(settings.knowledge_dir)
         storage.ensure_layout()
-        mineru = MinerUClient(
-            base_url=settings.mineru_api_url,
-            api_key=settings.mineru_api_key,
-            timeout=settings.mineru_timeout_seconds,
-            poll_interval=settings.mineru_poll_interval_seconds,
-            tier=settings.mineru_tier,
+        mineru = (
+            MinerUClient(
+                base_url=settings.mineru_api_url,
+                api_key=settings.mineru_api_key,
+                timeout=settings.mineru_timeout_seconds,
+                poll_interval=settings.mineru_poll_interval_seconds,
+                tier=settings.mineru_tier,
+            )
+            if settings.mineru_api_url
+            else None
         )
         service = KnowledgeIngestionService(
             repository=repository,

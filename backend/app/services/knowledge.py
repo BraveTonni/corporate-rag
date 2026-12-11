@@ -15,17 +15,23 @@ from app.core.exceptions import (
     NotFoundError,
     UpstreamServiceError,
 )
+from app.core.scope import is_group_scope
 from app.integrations.mineru import MinerUClient, MinerUError
 from app.integrations.s3 import S3ObjectStorage, S3StorageError
 from app.knowledge.chunking import chunk_blocks
-from app.knowledge.parser import DocumentParseError, extract_blocks
+from app.knowledge.parser import (
+    TEXT_EXTENSIONS,
+    DocumentParseError,
+    extract_blocks,
+    extract_text_blocks,
+)
 from app.knowledge.storage import KnowledgeStorage
 from app.models.knowledge import (
     KnowledgeChunk,
     KnowledgeDocument,
     KnowledgeDocumentStatus,
 )
-from app.repositories.knowledge import KnowledgeRepository
+from app.repositories.knowledge import EnterpriseAggregate, KnowledgeCounters, KnowledgeRepository
 
 logger = logging.getLogger(__name__)
 
@@ -43,11 +49,15 @@ class KnowledgeDocumentService:
         session: AsyncSession,
         storage: KnowledgeStorage,
         s3: S3ObjectStorage | None = None,
+        chunk_size: int = 1200,
+        chunk_overlap: int = 200,
     ) -> None:
         self._repository = repository
         self._session = session
         self._storage = storage
         self._s3 = s3
+        self._chunk_size = chunk_size
+        self._chunk_overlap = chunk_overlap
 
     async def create_from_upload(
         self,
@@ -158,13 +168,119 @@ class KnowledgeDocumentService:
         offset: int = 0,
         limit: int = 20,
     ) -> tuple[Sequence[KnowledgeDocument], int]:
-        return await self._repository.list_documents(enterprise_id, offset=offset, limit=limit)
+        scope = None if is_group_scope(enterprise_id) else enterprise_id
+        return await self._repository.list_documents(scope, offset=offset, limit=limit)
 
     async def get_document(self, enterprise_id: str, document_id: int) -> KnowledgeDocument:
-        document = await self._repository.get_document(enterprise_id, document_id)
+        scope = None if is_group_scope(enterprise_id) else enterprise_id
+        document = await self._repository.get_document(scope, document_id)
         if document is None:
             raise NotFoundError(f"Knowledge document with id={document_id} not found")
         return document
+
+    async def list_chunks(
+        self,
+        enterprise_id: str,
+        document_id: int,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> tuple[KnowledgeDocument, Sequence[KnowledgeChunk], int]:
+        document = await self.get_document(enterprise_id, document_id)
+        scope = None if is_group_scope(enterprise_id) else enterprise_id
+        chunks, total = await self._repository.list_document_chunks(
+            scope,
+            document_id,
+            offset=offset,
+            limit=limit,
+        )
+        return document, chunks, total
+
+    async def stats(self, enterprise_id: str) -> KnowledgeCounters:
+        scope = None if is_group_scope(enterprise_id) else enterprise_id
+        return await self._repository.knowledge_counters(scope)
+
+    async def list_enterprises(self) -> Sequence[EnterpriseAggregate]:
+        return await self._repository.list_enterprises()
+
+    async def import_processed(
+        self,
+        enterprise_id: str,
+        filenames: Sequence[str] | None = None,
+    ) -> tuple[list[KnowledgeDocument], int]:
+        """Register source files whose MinerU output already exists on disk."""
+        created: list[KnowledgeDocument] = []
+        skipped = 0
+        selected = set(filenames) if filenames is not None else None
+
+        for path in self._storage.iter_source_files():
+            if path.parent != self._storage.external_dir:
+                continue
+            if selected is not None and path.name not in selected:
+                continue
+            processed_dir = self._storage.preprocessed_dir_for(path.name)
+            if processed_dir is None:
+                skipped += 1
+                continue
+            try:
+                content = await asyncio.to_thread(path.read_bytes)
+            except OSError:
+                skipped += 1
+                continue
+
+            content_hash = hashlib.sha256(content).hexdigest()
+            if await self._repository.get_document_by_hash(enterprise_id, content_hash):
+                skipped += 1
+                continue
+
+            try:
+                blocks = await asyncio.to_thread(extract_blocks, processed_dir)
+            except DocumentParseError:
+                skipped += 1
+                continue
+            chunks = chunk_blocks(
+                blocks,
+                max_chars=self._chunk_size,
+                overlap=self._chunk_overlap,
+            )
+            if not chunks:
+                skipped += 1
+                continue
+
+            document = KnowledgeDocument(
+                enterprise_id=enterprise_id,
+                title=path.stem,
+                source_filename=path.name,
+                source_path=path.relative_to(self._storage.base_dir).as_posix(),
+                content_hash=content_hash,
+                status=KnowledgeDocumentStatus.PROCESSED.value,
+                chunk_count=len(chunks),
+                processed_path=processed_dir.relative_to(self._storage.base_dir).as_posix(),
+            )
+            await self._repository.add_document(document)
+            await self._repository.replace_chunks(
+                document,
+                [
+                    KnowledgeChunk(
+                        enterprise_id=enterprise_id,
+                        document_id=document.id,
+                        chunk_index=index,
+                        page=chunk.page,
+                        section=chunk.section,
+                        content=chunk.content,
+                    )
+                    for index, chunk in enumerate(chunks)
+                ],
+            )
+            try:
+                await self._session.commit()
+            except Exception:
+                await self._session.rollback()
+                skipped += 1
+                continue
+            await self._session.refresh(document)
+            created.append(document)
+
+        return created, skipped
 
     async def mark_processing(self, enterprise_id: str, document_id: int) -> KnowledgeDocument:
         document = await self.get_document(enterprise_id, document_id)
@@ -179,13 +295,26 @@ class KnowledgeDocumentService:
         await self._session.refresh(document)
         return document
 
+    async def reprocess(self, enterprise_id: str, document_id: int) -> KnowledgeDocument:
+        """Reset a processed or failed document and schedule it for re-indexing."""
+        document = await self.get_document(enterprise_id, document_id)
+        if document.status == KnowledgeDocumentStatus.PROCESSING.value:
+            raise ConflictError("Document is already being processed")
+        document.status = KnowledgeDocumentStatus.UPLOADED.value
+        document.error_message = None
+        document.chunk_count = 0
+        await self._session.commit()
+        await self._session.refresh(document)
+        return await self.mark_processing(enterprise_id, document_id)
+
     async def list_pending(
         self,
         enterprise_id: str,
         limit: int = 20,
     ) -> Sequence[KnowledgeDocument]:
+        scope = None if is_group_scope(enterprise_id) else enterprise_id
         return await self._repository.list_documents_by_status(
-            enterprise_id,
+            scope,
             KnowledgeDocumentStatus.UPLOADED.value,
             limit=limit,
         )
@@ -223,7 +352,7 @@ class KnowledgeIngestionService:
         repository: KnowledgeRepository,
         session: AsyncSession,
         storage: KnowledgeStorage,
-        mineru_client: MinerUClient,
+        mineru_client: MinerUClient | None,
         chunk_size: int = 1200,
         chunk_overlap: int = 200,
         s3: S3ObjectStorage | None = None,
@@ -241,12 +370,14 @@ class KnowledgeIngestionService:
         enterprise_id: str,
         document_id: int,
     ) -> KnowledgeDocument:
-        document = await self._repository.get_document(enterprise_id, document_id)
+        scope = None if is_group_scope(enterprise_id) else enterprise_id
+        document = await self._repository.get_document(scope, document_id)
         if document is None:
             raise NotFoundError(f"Knowledge document with id={document_id} not found")
         if document.status == KnowledgeDocumentStatus.PROCESSED.value:
             return document
 
+        owner_id = document.enterprise_id
         document.status = KnowledgeDocumentStatus.PROCESSING.value
         document.error_message = None
         await self._session.commit()
@@ -265,16 +396,35 @@ class KnowledgeIngestionService:
                     document.source_path,
                     content,
                 )
-            archive = await self._mineru_client.parse_document(
-                document.source_filename,
-                content,
-            )
-            processed_dir = await asyncio.to_thread(
-                self._storage.extract_zip,
-                document.id,
-                archive,
-            )
-            blocks = await asyncio.to_thread(extract_blocks, processed_dir)
+            if source_path.suffix.lower() in TEXT_EXTENSIONS:
+                blocks = await asyncio.to_thread(
+                    extract_text_blocks,
+                    document.source_filename,
+                    content,
+                )
+                processed_dir = None
+                archive = None
+            else:
+                preprocessed = self._storage.preprocessed_dir_for(document.source_filename)
+                if preprocessed is not None:
+                    blocks = await asyncio.to_thread(extract_blocks, preprocessed)
+                    processed_dir = preprocessed
+                    archive = None
+                else:
+                    if self._mineru_client is None:
+                        raise KnowledgeProcessingError(
+                            "MinerU is not configured: PDF and Office documents cannot be processed"
+                        )
+                    archive = await self._mineru_client.parse_document(
+                        document.source_filename,
+                        content,
+                    )
+                    processed_dir = await asyncio.to_thread(
+                        self._storage.extract_zip,
+                        document.id,
+                        archive,
+                    )
+                    blocks = await asyncio.to_thread(extract_blocks, processed_dir)
             chunks = chunk_blocks(
                 blocks,
                 max_chars=self._chunk_size,
@@ -287,7 +437,7 @@ class KnowledgeIngestionService:
                 document,
                 [
                     KnowledgeChunk(
-                        enterprise_id=enterprise_id,
+                        enterprise_id=owner_id,
                         document_id=document.id,
                         chunk_index=index,
                         page=chunk.page,
@@ -299,11 +449,15 @@ class KnowledgeIngestionService:
             )
             document.status = KnowledgeDocumentStatus.PROCESSED.value
             document.chunk_count = len(chunks)
-            document.processed_path = processed_dir.relative_to(self._storage.base_dir).as_posix()
+            document.processed_path = (
+                processed_dir.relative_to(self._storage.base_dir).as_posix()
+                if processed_dir is not None
+                else None
+            )
             document.error_message = None
             await self._session.commit()
             await self._session.refresh(document)
-            if self._s3 is not None:
+            if self._s3 is not None and archive is not None:
                 try:
                     await asyncio.to_thread(
                         self._s3.put_object,
@@ -320,7 +474,7 @@ class KnowledgeIngestionService:
         except Exception as exc:
             await self._session.rollback()
             public_error = self._public_error(exc)
-            document = await self._repository.get_document(enterprise_id, document_id)
+            document = await self._repository.get_document(scope, document_id)
             if document is not None:
                 document.status = KnowledgeDocumentStatus.FAILED.value
                 document.error_message = public_error
@@ -331,6 +485,6 @@ class KnowledgeIngestionService:
 
     @staticmethod
     def _public_error(exc: Exception) -> str:
-        if isinstance(exc, (DocumentParseError, MinerUError)):
+        if isinstance(exc, (DocumentParseError, MinerUError, KnowledgeProcessingError)):
             return str(exc)
         return "Не удалось обработать документ"

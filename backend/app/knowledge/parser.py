@@ -18,6 +18,8 @@ logger = logging.getLogger(__name__)
 STRUCTURED_CONTENT_FILENAME = "structured_content.json"
 MARKDOWN_FILENAME = "markdown.md"
 MAX_SECTION_LENGTH = 500
+TEXT_EXTENSIONS = frozenset({".md", ".txt", ".html", ".htm"})
+"""Source extensions that can be indexed locally without MinerU."""
 
 _HEADING_TYPES = frozenset({"title", "heading", "section_header", "doc_title"})
 _SKIP_BLOCK_TYPES = frozenset(
@@ -136,6 +138,25 @@ def extract_blocks(processed_dir: Path) -> list[ParsedBlock]:
             return blocks
 
     raise DocumentParseError("No readable text found in MinerU output")
+
+
+def extract_text_blocks(filename: str, content: bytes) -> list[ParsedBlock]:
+    """Extract blocks from a text source without calling MinerU.
+
+    Markdown and plain text use the Markdown fallback parser; HTML is converted
+    to plain text first. Raises :class:`DocumentParseError` when nothing usable
+    is left.
+    """
+    suffix = Path(filename).suffix.lower()
+    if suffix not in TEXT_EXTENSIONS:
+        raise DocumentParseError("Source format requires MinerU")
+    text = content.decode("utf-8", errors="replace")
+    if suffix in {".html", ".htm"}:
+        text = _html_to_text(text)
+    blocks = _meaningful_blocks(_blocks_from_markdown(text))
+    if not blocks:
+        raise DocumentParseError("No readable text found in the uploaded document")
+    return blocks
 
 
 def _load_json(path: Path) -> Any:

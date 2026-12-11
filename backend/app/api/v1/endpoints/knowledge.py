@@ -1,8 +1,11 @@
 """Knowledge base document management and RAG endpoints."""
 
+import json
+from collections.abc import AsyncIterator
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, File, Form, Path, Query, UploadFile, status
+from fastapi.responses import StreamingResponse
 
 from app.api.deps import (
     KnowledgeDocumentServiceDep,
@@ -10,21 +13,26 @@ from app.api.deps import (
     RagServiceDep,
 )
 from app.core.config import settings
-from app.core.exceptions import ConflictError, PayloadTooLargeError, ServiceUnavailableError
+from app.core.exceptions import AppError, ConflictError, PayloadTooLargeError
 from app.models.knowledge import KnowledgeDocument
 from app.schemas.knowledge import (
     MAX_DOCUMENT_ID,
     EnterpriseId,
     KnowledgeAnswerResponse,
     KnowledgeAskRequest,
+    KnowledgeChunkListResponse,
+    KnowledgeChunkRead,
     KnowledgeDocumentListResponse,
     KnowledgeDocumentRead,
     KnowledgeDocumentUploadResponse,
+    KnowledgeImportProcessedRequest,
+    KnowledgeImportProcessedResponse,
     KnowledgeProcessPendingResponse,
     KnowledgeSearchRequest,
     KnowledgeSearchResponse,
     KnowledgeSearchResult,
     KnowledgeSource,
+    KnowledgeStatsResponse,
     KnowledgeSyncResponse,
 )
 from app.services.knowledge_jobs import process_document_job
@@ -39,6 +47,11 @@ DocumentIdPath = Annotated[int, Path(ge=1, le=MAX_DOCUMENT_ID)]
 
 def _document_read(document: KnowledgeDocument) -> KnowledgeDocumentRead:
     return KnowledgeDocumentRead.model_validate(document)
+
+
+def _sse(event: str, data: dict[str, object]) -> str:
+    """Serialize one Server-Sent Event frame."""
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
 @router.post(
@@ -87,6 +100,27 @@ async def list_documents(
     )
 
 
+@router.get(
+    "/stats",
+    response_model=KnowledgeStatsResponse,
+    summary="Aggregate knowledge base counters for one scope",
+)
+async def knowledge_stats(
+    enterprise_id: EnterpriseId,
+    service: KnowledgeDocumentServiceDep,
+) -> KnowledgeStatsResponse:
+    counters = await service.stats(enterprise_id)
+    return KnowledgeStatsResponse(
+        enterprise_id=enterprise_id,
+        documents=counters.documents,
+        uploaded_documents=counters.uploaded_documents,
+        processing_documents=counters.processing_documents,
+        processed_documents=counters.processed_documents,
+        failed_documents=counters.failed_documents,
+        chunks=counters.chunks,
+    )
+
+
 @router.post(
     "/documents/sync",
     response_model=KnowledgeSyncResponse,
@@ -104,6 +138,26 @@ async def sync_documents(
 
 
 @router.post(
+    "/documents/import-processed",
+    response_model=KnowledgeImportProcessedResponse,
+    summary="Register documents whose MinerU output already exists on disk",
+)
+async def import_processed_documents(
+    enterprise_id: EnterpriseId,
+    service: KnowledgeDocumentServiceDep,
+    payload: KnowledgeImportProcessedRequest | None = None,
+) -> KnowledgeImportProcessedResponse:
+    created, skipped = await service.import_processed(
+        enterprise_id,
+        payload.filenames if payload is not None else None,
+    )
+    return KnowledgeImportProcessedResponse(
+        created=[_document_read(document) for document in created],
+        skipped=skipped,
+    )
+
+
+@router.post(
     "/documents/process-pending",
     response_model=KnowledgeProcessPendingResponse,
     status_code=status.HTTP_202_ACCEPTED,
@@ -115,9 +169,6 @@ async def process_pending_documents(
     background_tasks: BackgroundTasks,
     limit: Annotated[int, Query(ge=1, le=20)] = 5,
 ) -> KnowledgeProcessPendingResponse:
-    if not settings.mineru_api_url:
-        raise ServiceUnavailableError("MinerU is not configured")
-
     pending = await service.list_pending(enterprise_id, limit=limit)
     scheduled: list[KnowledgeDocument] = []
     for document in pending:
@@ -147,6 +198,33 @@ async def get_document(
     return _document_read(document)
 
 
+@router.get(
+    "/documents/{document_id}/chunks",
+    response_model=KnowledgeChunkListResponse,
+    summary="Paginated fragments of one document",
+)
+async def list_document_chunks(
+    enterprise_id: EnterpriseId,
+    document_id: DocumentIdPath,
+    service: KnowledgeDocumentServiceDep,
+    offset: Annotated[int, Query(ge=0, le=10_000_000)] = 0,
+    limit: Annotated[int, Query(ge=1, le=100)] = 100,
+) -> KnowledgeChunkListResponse:
+    document, chunks, total = await service.list_chunks(
+        enterprise_id,
+        document_id,
+        offset=offset,
+        limit=limit,
+    )
+    return KnowledgeChunkListResponse(
+        document=_document_read(document),
+        items=[KnowledgeChunkRead.model_validate(chunk) for chunk in chunks],
+        total=total,
+        offset=offset,
+        limit=limit,
+    )
+
+
 @router.delete(
     "/documents/{document_id}",
     status_code=status.HTTP_204_NO_CONTENT,
@@ -172,10 +250,24 @@ async def process_document(
     service: KnowledgeDocumentServiceDep,
     background_tasks: BackgroundTasks,
 ) -> KnowledgeDocumentRead:
-    if not settings.mineru_api_url:
-        raise ServiceUnavailableError("MinerU is not configured")
-
     document = await service.mark_processing(enterprise_id, document_id)
+    background_tasks.add_task(process_document_job, document_id, enterprise_id)
+    return _document_read(document)
+
+
+@router.post(
+    "/documents/{document_id}/reprocess",
+    response_model=KnowledgeDocumentRead,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Re-index a document in the background",
+)
+async def reprocess_document(
+    enterprise_id: EnterpriseId,
+    document_id: DocumentIdPath,
+    service: KnowledgeDocumentServiceDep,
+    background_tasks: BackgroundTasks,
+) -> KnowledgeDocumentRead:
+    document = await service.reprocess(enterprise_id, document_id)
     background_tasks.add_task(process_document_job, document_id, enterprise_id)
     return _document_read(document)
 
@@ -198,6 +290,7 @@ async def search_knowledge(
     )
     results = [
         KnowledgeSearchResult(
+            enterprise_id=fragment.chunk.enterprise_id,
             document_id=fragment.chunk.document_id,
             document_title=(
                 fragment.chunk.document.title if fragment.chunk.document else "Без названия"
@@ -246,6 +339,7 @@ async def ask_knowledge(
         retrieved_chunks=result.retrieved_chunks,
         sources=[
             KnowledgeSource(
+                enterprise_id=source.enterprise_id,
                 document_id=source.document_id,
                 document_title=source.document_title,
                 chunk_index=source.chunk_index,
@@ -255,4 +349,33 @@ async def ask_knowledge(
             )
             for source in result.sources
         ],
+    )
+
+
+@router.post(
+    "/ask/stream",
+    summary="Stream a grounded answer as Server-Sent Events",
+    response_class=StreamingResponse,
+)
+async def ask_knowledge_stream(
+    enterprise_id: EnterpriseId,
+    payload: KnowledgeAskRequest,
+    rag: RagServiceDep,
+) -> StreamingResponse:
+    async def events() -> AsyncIterator[str]:
+        try:
+            async for event, data in rag.stream(
+                enterprise_id,
+                payload.question,
+                top_k=payload.top_k,
+                document_ids=payload.document_ids,
+            ):
+                yield _sse(event, data)
+        except AppError as exc:
+            yield _sse("error", {"detail": exc.message, "code": exc.code})
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )

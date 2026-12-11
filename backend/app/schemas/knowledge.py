@@ -77,6 +77,7 @@ class KnowledgeSearchRequest(BaseModel):
 class KnowledgeSearchResult(BaseModel):
     """A relevant fragment with document metadata."""
 
+    enterprise_id: str
     document_id: int
     document_title: str
     chunk_id: int
@@ -108,6 +109,7 @@ class KnowledgeAskRequest(BaseModel):
 class KnowledgeSource(BaseModel):
     """A fragment passed to the LLM and returned as a citation source."""
 
+    enterprise_id: str
     document_id: int
     document_title: str
     chunk_index: int
@@ -127,3 +129,68 @@ class KnowledgeAnswerResponse(BaseModel):
     documents_used: int
     retrieved_chunks: int
     sources: list[KnowledgeSource]
+
+
+class KnowledgeChunkRead(BaseModel):
+    """One searchable fragment of a document."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    chunk_index: int
+    page: int | None
+    section: str | None
+    content: str
+    created_at: datetime
+
+
+class KnowledgeChunkListResponse(BaseModel):
+    """Paginated chunk list for one document."""
+
+    document: KnowledgeDocumentRead
+    items: list[KnowledgeChunkRead]
+    total: int
+    offset: int
+    limit: int
+
+
+class KnowledgeStatsResponse(BaseModel):
+    """Aggregate knowledge base counters for one scope."""
+
+    enterprise_id: str
+    documents: int
+    uploaded_documents: int
+    processing_documents: int
+    processed_documents: int
+    failed_documents: int
+    chunks: int
+
+
+class KnowledgeEnterpriseRead(BaseModel):
+    """One enterprise discovered in the knowledge base."""
+
+    id: str
+    document_count: int
+    chunk_count: int
+    processed_documents: int
+    last_updated_at: datetime | None
+
+
+class KnowledgeEnterpriseListResponse(BaseModel):
+    """Enterprises that currently have documents."""
+
+    items: list[KnowledgeEnterpriseRead]
+    total: int
+
+
+class KnowledgeImportProcessedRequest(BaseModel):
+    """Optional subset of source files to import from pre-computed MinerU output."""
+
+    filenames: list[str] | None = Field(default=None, max_length=10_000)
+
+
+class KnowledgeImportProcessedResponse(BaseModel):
+    """Result of importing pre-computed MinerU results."""
+
+    created: list[KnowledgeDocumentRead]
+    skipped: int

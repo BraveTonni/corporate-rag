@@ -75,6 +75,12 @@ class Settings(BaseSettings):
     llm_temperature: float = Field(default=0.1, ge=0.0, le=2.0)
     llm_max_tokens: int = Field(default=1200, ge=128, le=8192)
 
+    # Automated batch evaluation of the RAG system.
+    evaluation_team_name: str = "team"
+    evaluation_question_timeout_seconds: float = Field(default=60.0, gt=0)
+    evaluation_run_timeout_seconds: float = Field(default=1800.0, gt=0)
+    evaluation_max_questions: int = Field(default=500, ge=1, le=5000)
+
     @field_validator(
         "mineru_api_url",
         "mineru_api_key",

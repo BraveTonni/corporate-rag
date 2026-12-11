@@ -5,6 +5,8 @@ safe to show to API clients: they may contain an HTTP status code but never the
 provider response body, request URL or credentials.
 """
 
+import json
+from collections.abc import AsyncGenerator
 from typing import cast
 
 import httpx
@@ -103,6 +105,71 @@ class LLMClient:
             raise LLMError(f"LLM service returned HTTP {response.status_code}")
 
         return self._extract_content(response)
+
+    async def stream(self, system_prompt: str, user_prompt: str) -> AsyncGenerator[str, None]:
+        """Yield assistant text deltas from a streaming chat completion."""
+        if not self.is_configured:
+            raise LLMNotConfiguredError("LLM is not configured: base URL and model are required")
+
+        payload = {
+            "model": self._model,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "temperature": self._temperature,
+            "max_tokens": self._max_tokens,
+            "stream": True,
+        }
+        headers: dict[str, str] = {}
+        api_key = (self._api_key or "").strip()
+        if api_key:
+            headers["Authorization"] = f"Bearer {api_key}"
+
+        try:
+            async with httpx.AsyncClient(
+                timeout=self._timeout, transport=self._transport
+            ) as client:
+                async with client.stream(
+                    "POST", self._chat_completions_url(), json=payload, headers=headers
+                ) as response:
+                    if not response.is_success:
+                        raise LLMError(f"LLM service returned HTTP {response.status_code}")
+                    async for line in response.aiter_lines():
+                        if not line.startswith("data:"):
+                            continue
+                        data = line[5:].strip()
+                        if not data or data == "[DONE]":
+                            continue
+                        delta = self._extract_stream_delta(data)
+                        if delta:
+                            yield delta
+        except httpx.TimeoutException as exc:
+            raise LLMTimeoutError("LLM request timed out") from exc
+        except httpx.HTTPError as exc:
+            raise LLMError("LLM request failed") from exc
+
+    @staticmethod
+    def _extract_stream_delta(data: str) -> str:
+        """Return the text delta from one SSE ``data:`` payload, ignoring service chunks."""
+        try:
+            raw: object = json.loads(data)
+        except ValueError:
+            return ""
+        if not isinstance(raw, dict):
+            return ""
+        payload = cast(dict[str, object], raw)
+        choices = payload.get("choices")
+        if not isinstance(choices, list) or not choices:
+            return ""
+        first_choice = cast(list[object], choices)[0]
+        if not isinstance(first_choice, dict):
+            return ""
+        delta = cast(dict[str, object], first_choice).get("delta")
+        if not isinstance(delta, dict):
+            return ""
+        content = cast(dict[str, object], delta).get("content")
+        return content if isinstance(content, str) else ""
 
     def _chat_completions_url(self) -> str:
         base_url = (self._base_url or "").strip().rstrip("/")

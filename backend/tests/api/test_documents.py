@@ -71,7 +71,7 @@ async def test_get_document_returns_document(
     assert response.json()["title"] == "Документ"
 
 
-async def test_process_document_returns_503_without_mineru(
+async def test_process_document_schedules_without_mineru(
     client: AsyncClient,
     session_factory: async_sessionmaker[AsyncSession],
     monkeypatch: pytest.MonkeyPatch,
@@ -84,6 +84,12 @@ async def test_process_document_returns_503_without_mineru(
         [],
         status=KnowledgeDocumentStatus.UPLOADED.value,
     )
+    called: list[tuple[int, str]] = []
+
+    async def fake_job(document_id: int, enterprise_id: str) -> None:
+        called.append((document_id, enterprise_id))
+
+    monkeypatch.setattr("app.api.v1.endpoints.knowledge.process_document_job", fake_job)
     monkeypatch.setattr("app.api.v1.endpoints.knowledge.settings.mineru_api_url", None)
 
     # Act
@@ -92,8 +98,8 @@ async def test_process_document_returns_503_without_mineru(
     )
 
     # Assert
-    assert response.status_code == 503
-    assert response.json()["code"] == "service_unavailable"
+    assert response.status_code == 202
+    assert called == [(document_id, "acme")]
 
 
 async def test_process_pending_schedules_uploaded_documents(
@@ -194,7 +200,7 @@ async def test_process_pending_skips_documents_in_conflict(
     assert [document["id"] for document in scheduled] == [second_id]
 
 
-async def test_process_pending_returns_503_without_mineru(
+async def test_process_pending_without_mineru_returns_empty_schedule(
     client: AsyncClient,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -205,8 +211,8 @@ async def test_process_pending_returns_503_without_mineru(
     response = await client.post("/api/v1/enterprises/acme/knowledge/documents/process-pending")
 
     # Assert
-    assert response.status_code == 503
-    assert response.json()["code"] == "service_unavailable"
+    assert response.status_code == 202
+    assert response.json()["scheduled"] == []
 
 
 async def test_upload_rejects_empty_document(
@@ -235,6 +241,59 @@ async def test_delete_missing_document_returns_404(client: AsyncClient) -> None:
     # Assert
     assert response.status_code == 404
     assert response.json()["code"] == "not_found"
+
+
+async def test_reprocess_document_resets_and_schedules(
+    client: AsyncClient,
+    session_factory: async_sessionmaker[AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange
+    document_id = await add_document_with_chunks(
+        session_factory,
+        "acme",
+        "Документ",
+        ["старый фрагмент"],
+    )
+    called: list[tuple[int, str]] = []
+
+    async def fake_job(document_id: int, enterprise_id: str) -> None:
+        called.append((document_id, enterprise_id))
+
+    monkeypatch.setattr("app.api.v1.endpoints.knowledge.process_document_job", fake_job)
+
+    # Act
+    response = await client.post(
+        f"/api/v1/enterprises/acme/knowledge/documents/{document_id}/reprocess"
+    )
+
+    # Assert
+    assert response.status_code == 202
+    assert response.json()["status"] == "processing"
+    assert response.json()["chunk_count"] == 0
+    assert called == [(document_id, "acme")]
+
+
+async def test_reprocess_rejects_document_in_progress(
+    client: AsyncClient,
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    # Arrange
+    document_id = await add_document_with_chunks(
+        session_factory,
+        "acme",
+        "Документ",
+        [],
+        status=KnowledgeDocumentStatus.PROCESSING.value,
+    )
+
+    # Act
+    response = await client.post(
+        f"/api/v1/enterprises/acme/knowledge/documents/{document_id}/reprocess"
+    )
+
+    # Assert
+    assert response.status_code == 409
 
 
 async def test_upload_accepts_optional_title_less_document(

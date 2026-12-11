@@ -334,3 +334,63 @@ def test_iter_source_files_skips_non_regular_entries(
 
     # Assert
     assert [path.name for path in files] == ["kept.txt"]
+
+
+def test_preprocessed_dir_finds_batch_output(tmp_path: Path) -> None:
+    # Arrange
+    storage = _storage(tmp_path)
+    expected = storage.processed_dir / "notes" / "mineru"
+    expected.mkdir(parents=True)
+
+    # Act
+    found = storage.preprocessed_dir_for("notes.md")
+
+    # Assert
+    assert found == expected
+
+
+def test_preprocessed_dir_ignores_missing_output(tmp_path: Path) -> None:
+    # Arrange
+    storage = _storage(tmp_path)
+
+    # Act
+    found = storage.preprocessed_dir_for("notes.md")
+
+    # Assert
+    assert found is None
+
+
+def test_preprocessed_dir_rejects_paths_outside_processed(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange
+    storage = _storage(tmp_path)
+    outside = storage.base_dir / "outside" / "mineru"
+    outside.mkdir(parents=True)
+    monkeypatch.setattr("app.knowledge.storage.source_slug", lambda _name: "../outside")
+
+    # Act
+    found = storage.preprocessed_dir_for("notes.md")
+
+    # Assert
+    assert found is None
+
+
+def test_preprocessed_dir_handles_resolve_errors(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange
+    storage = _storage(tmp_path)
+
+    def failing_resolve(_self: Path) -> Path:
+        raise OSError("unresolvable")
+
+    monkeypatch.setattr(Path, "resolve", failing_resolve)
+
+    # Act
+    found = storage.preprocessed_dir_for("notes.md")
+
+    # Assert
+    assert found is None

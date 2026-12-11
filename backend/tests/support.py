@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import json
 import zipfile
+from collections.abc import AsyncIterator
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -25,6 +26,31 @@ class FakeLLM:
     async def complete(self, system_prompt: str, user_prompt: str) -> str:
         self.calls.append((system_prompt, user_prompt))
         return self.answer
+
+    async def stream(self, system_prompt: str, user_prompt: str) -> AsyncIterator[str]:
+        self.calls.append((system_prompt, user_prompt))
+        yield self.answer
+
+
+class StreamingLLM:
+    """LLM double that yields configured text deltas."""
+
+    is_configured = True
+
+    def __init__(self, deltas: list[str], error: Exception | None = None) -> None:
+        self.deltas = deltas
+        self.error = error
+        self.calls: list[tuple[str, str]] = []
+
+    async def complete(self, system_prompt: str, user_prompt: str) -> str:
+        raise AssertionError("complete must not be called by the streaming path")
+
+    async def stream(self, system_prompt: str, user_prompt: str) -> AsyncIterator[str]:
+        self.calls.append((system_prompt, user_prompt))
+        if self.error is not None:
+            raise self.error
+        for delta in self.deltas:
+            yield delta
 
 
 class FailingLLM:
@@ -70,6 +96,10 @@ class UnconfiguredLLM:
 
     async def complete(self, system_prompt: str, user_prompt: str) -> str:
         raise AssertionError("an unconfigured LLM must not be called")
+
+    async def stream(self, system_prompt: str, user_prompt: str) -> AsyncIterator[str]:
+        raise AssertionError("an unconfigured LLM must not be called")
+        yield ""  # pragma: no cover - makes this an async generator.
 
 
 class FakeS3:

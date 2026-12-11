@@ -19,7 +19,7 @@ from app.services.rag import (
     _is_insufficient,
 )
 from app.services.retrieval import RetrievedFragment
-from tests.support import FakeLLM, build_chunk
+from tests.support import FakeLLM, StreamingLLM, build_chunk
 
 
 def _fragment(
@@ -232,3 +232,114 @@ def test_is_insufficient_ignores_normal_answers() -> None:
 
     # Assert
     assert result is False
+
+
+async def test_stream_without_context_refuses_without_llm() -> None:
+    # Arrange
+    service = _service(FakeLLM("не должен вызываться"), [])
+
+    # Act
+    events = [event async for event in service.stream("group", "Что написано?")]
+
+    # Assert
+    assert [name for name, _ in events] == ["phase", "sources", "phase", "token", "done"]
+    assert events[1][1] == {"sources": []}
+    assert events[3][1] == {"delta": NO_CONTEXT_ANSWER}
+    assert events[4][1]["insufficient"] is True
+    assert events[4][1]["documents_used"] == 0
+
+
+async def test_stream_emits_sources_tokens_and_done() -> None:
+    # Arrange
+    fragments = [
+        _fragment(1, "монтаж оборудования", document_id=1, score=0.9),
+        _fragment(2, "настройка оборудования", document_id=2, score=0.4),
+    ]
+    llm = StreamingLLM(
+        ["Монтаж оборудования ", "описан в [1] ", "и настройка в [2]."]
+    )
+    service = _service(llm, fragments)
+
+    # Act
+    events = [event async for event in service.stream("group", "монтаж и настройка")]
+
+    # Assert
+    names = [name for name, _ in events]
+    assert names[0] == "phase"
+    assert events[1][1] == {"phase": "reranking"}
+    assert names[2] == "sources"
+    assert events[2][1]["sources"][0]["enterprise_id"] == "acme"
+    assert names[3] == "phase"
+    tokens = [data["delta"] for name, data in events if name == "token"]
+    expected = "Монтаж оборудования описан в [1] и настройка в [2]."
+    assert "".join(str(token) for token in tokens) == expected
+    assert names[-1] == "done"
+    assert events[-1][1]["insufficient"] is False
+    assert events[-1][1]["documents_used"] == 2
+    assert len(llm.calls) == 1
+
+
+@pytest.mark.parametrize(
+    "marker",
+    ["НЕДОСТАТОЧНО_ИНФОРМАЦИИ", "  НЕДОСТАТОЧНО_ИНФОРМАЦИИ  ", "INSUFFICIENT_INFORMATION"],
+)
+async def test_stream_replaces_insufficient_marker_with_refusal(marker: str) -> None:
+    # Arrange
+    service = _service(StreamingLLM([marker]), [_fragment(1, "монтаж оборудования")])
+
+    # Act
+    events = [event async for event in service.stream("acme", "монтаж")]
+
+    # Assert
+    sources_events = [data for name, data in events if name == "sources"]
+    assert sources_events[-1] == {"sources": []}
+    tokens = [str(data["delta"]) for name, data in events if name == "token"]
+    assert tokens == [INSUFFICIENT_ANSWER]
+    assert events[-1][1]["insufficient"] is True
+
+
+async def test_stream_rejects_unconfigured_llm() -> None:
+    # Arrange
+    class UnconfiguredLLM:
+        is_configured = False
+
+        async def complete(self, system_prompt: str, user_prompt: str) -> str:
+            raise AssertionError("must not be called")
+
+        async def stream(self, system_prompt: str, user_prompt: str) -> object:
+            raise AssertionError("must not be called")
+
+    service = _service(UnconfiguredLLM(), [_fragment(1, "монтаж")])
+
+    # Act
+    events: list[tuple[str, dict[str, object]]] = []
+    with pytest.raises(ServiceUnavailableError):
+        async for event in service.stream("acme", "монтаж"):
+            events.append(event)
+
+    # Assert
+    assert events[0][0] == "phase"
+
+
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        (LLMTimeoutError("timeout"), GatewayTimeoutError),
+        (LLMNotConfiguredError("missing"), ServiceUnavailableError),
+        (LLMError("upstream failed"), UpstreamServiceError),
+    ],
+)
+async def test_stream_maps_llm_errors(error: Exception, expected: type[Exception]) -> None:
+    # Arrange
+    service = _service(
+        StreamingLLM(["часть ответа"], error=error),
+        [_fragment(1, "монтаж")],
+    )
+
+    # Act
+    with pytest.raises(expected):
+        async for _event in service.stream("acme", "монтаж"):
+            pass
+
+    # Assert
+    # The streaming path must preserve the same public status semantics as /ask.

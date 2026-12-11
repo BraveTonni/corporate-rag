@@ -1,7 +1,5 @@
 """Tests for the background document processing job."""
 
-from pathlib import Path
-
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -75,24 +73,57 @@ async def test_job_logs_failure_without_raising(
     assert "Background processing failed" in caplog.text
 
 
-async def test_job_skips_processing_without_mineru_configuration(
+@pytest.fixture
+def job_without_mineru(
     monkeypatch: pytest.MonkeyPatch,
     storage: KnowledgeStorage,
     session_factory: async_sessionmaker[AsyncSession],
-    caplog: pytest.LogCaptureFixture,
+) -> async_sessionmaker[AsyncSession]:
+    """Configure the job module without a MinerU endpoint."""
+    monkeypatch.setattr(knowledge_jobs.settings, "mineru_api_url", None)
+    monkeypatch.setattr(knowledge_jobs.settings, "knowledge_dir", storage.base_dir)
+    monkeypatch.setattr(knowledge_jobs, "async_session_factory", session_factory)
+    monkeypatch.setattr(knowledge_jobs, "get_configured_s3_storage", lambda: None)
+    return session_factory
+
+
+async def test_job_processes_text_document_without_mineru(
+    job_without_mineru: async_sessionmaker[AsyncSession],
+    storage: KnowledgeStorage,
 ) -> None:
     # Arrange
-    monkeypatch.setattr(knowledge_jobs.settings, "mineru_api_url", None)
-    async with session_factory() as session:
-        document = await create_source_document(session, storage, "skipped.txt")
+    async with job_without_mineru() as session:
+        document = await create_source_document(session, storage, "notes.md")
 
     # Act
     await process_document_job(document.id, "acme")
 
     # Assert
-    async with session_factory() as session:
+    async with job_without_mineru() as session:
         stored = await session.get(KnowledgeDocument, document.id)
     assert stored is not None
-    assert stored.status == KnowledgeDocumentStatus.UPLOADED.value
-    assert "MinerU is not configured" in caplog.text
-    assert Path(document.source_path).name.endswith("skipped.txt")
+    assert stored.status == KnowledgeDocumentStatus.PROCESSED.value
+    assert stored.chunk_count >= 1
+
+
+async def test_job_marks_binary_document_failed_without_mineru(
+    job_without_mineru: async_sessionmaker[AsyncSession],
+    storage: KnowledgeStorage,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # Arrange
+    async with job_without_mineru() as session:
+        document = await create_source_document(session, storage, "scan.pdf")
+
+    # Act
+    await process_document_job(document.id, "acme")
+
+    # Assert
+    async with job_without_mineru() as session:
+        stored = await session.get(KnowledgeDocument, document.id)
+    assert stored is not None
+    assert stored.status == KnowledgeDocumentStatus.FAILED.value
+    assert stored.error_message == (
+        "MinerU is not configured: PDF and Office documents cannot be processed"
+    )
+    assert "Background processing failed" in caplog.text

@@ -185,12 +185,15 @@ POST /ask    -> те же фрагменты + OpenAI-compatible LLM с цити
 
 | Метод | Путь | Описание |
 | --- | --- | --- |
-| `GET` | `/health` | Liveness-проверка (`{"status":"ok","app":...,"version":...}`); не проверяет БД, S3, MinerU и LLM |
+| `GET` | `/health` | Liveness и публичные возможности (`llm_configured`, `mineru_configured`, лимит загрузки) |
 | `GET` | `/` | Краткая информация о сервисе |
+| `GET` | `/api/v1/enterprises` | Справочник предприятий с количеством документов и фрагментов |
 
 ### База знаний
 
 Все пути ниже начинаются с `/api/v1/enterprises/{enterprise_id}/knowledge`.
+`enterprise_id = group` — агрегированный read-only режим по всем предприятиям
+(список, поиск, ответ, чанки, статистика).
 
 | Метод | Путь | Описание |
 | --- | --- | --- |
@@ -199,13 +202,58 @@ POST /ask    -> те же фрагменты + OpenAI-compatible LLM с цити
 | `GET` | `/documents/{id}` | Документ |
 | `DELETE` | `/documents/{id}` | Удалить документ и результаты обработки |
 | `POST` | `/documents/sync` | Зарегистрировать файлы из `knowledge/external` |
+| `POST` | `/documents/import-processed` | Зарегистрировать файлы, для которых уже есть `knowledge/processed/<slug>/mineru` |
 | `POST` | `/documents/process-pending?limit=5` | Поставить загруженные документы в обработку |
-| `POST` | `/documents/{id}/process` | Обработать один документ в фоне |
+| `POST` | `/documents/{id}/process` | Обработать документ в фоне |
+| `POST` | `/documents/{id}/reprocess` | Переиндексировать документ (сбросить статус и запустить заново) |
+| `GET` | `/documents/{id}/chunks?offset=0&limit=100` | Фрагменты документа с page/section/content |
+| `GET` | `/stats` | Агрегированная статистика области |
 | `POST` | `/search` | Найти релевантные фрагменты |
 | `POST` | `/ask` | Ответить по нескольким документам с цитатами |
+| `POST` | `/ask/stream` | SSE: `phase → sources → token → done` (или `error`) |
 
 `enterprise_id` — slug из латиницы, цифр, `_` и `-`, например `acme`.
 Документ, загруженный для одного предприятия, недоступен по id для другого.
+Текстовые форматы (`.md`, `.txt`, `.html`, `.htm`) индексируются локально без
+MinerU; для PDF/DOCX/XLSX/PPTX используется MinerU или готовый результат из
+`knowledge/processed`.
+
+### Загрузка конкурсного корпуса
+
+Если в `knowledge/external` уже лежат исходники, а в `knowledge/processed` —
+результаты MinerU, корпус регистрируется одной командой (после старта API):
+
+```powershell
+uv run python scripts/seed_corpus.py
+```
+
+Скрипт распределяет документы по предприятиям `mielta`, `smartagro` и
+`agrodinamika` и вызывает `import-processed`, не запуская MinerU повторно.
+
+### Автоматическая проверка (evaluation)
+
+Пакетный прогон проверочного набора: загрузка `.xlsx`/`.jsonl`, дословная
+отправка каждого вопроса, прогресс, устойчивость к сбоям одного вопроса и
+экспорт `xlsx`/`csv`/`jsonl`.
+
+| Метод | Путь | Назначение |
+| --- | --- | --- |
+| `POST` | `/enterprises/{id}/evaluations/runs` | загрузить файл и запустить прогон |
+| `GET` | `/enterprises/{id}/evaluations/runs` | список прогонов |
+| `GET` | `/enterprises/{id}/evaluations/runs/{run_id}` | прогресс и метрики |
+| `GET` | `/enterprises/{id}/evaluations/runs/{run_id}/results` | строки результатов |
+| `GET` | `/enterprises/{id}/evaluations/runs/{run_id}/export?format=xlsx` | скачать результат |
+| `POST` | `/enterprises/{id}/evaluations/runs/{run_id}/rerun` | повторный прогон |
+
+```powershell
+curl.exe -X POST "http://localhost:8000/api/v1/enterprises/group/evaluations/runs" `
+  -F "file=@проверочный_набор_вопросов.jsonl" -F "team=команда 3"
+curl.exe "http://localhost:8000/api/v1/enterprises/group/evaluations/runs/1"
+curl.exe -OJ "http://localhost:8000/api/v1/enterprises/group/evaluations/runs/1/export?format=xlsx"
+```
+
+Формат результата, правила 0/1/2, hit rate, таймауты и ограничения — в
+[../docs/backend/evaluation.md](../docs/backend/evaluation.md).
 
 ### Примеры
 

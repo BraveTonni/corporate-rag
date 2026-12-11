@@ -10,6 +10,7 @@ from app.knowledge.parser import (
     ParsedBlock,
     _text_from_value,
     extract_blocks,
+    extract_text_blocks,
 )
 
 
@@ -487,3 +488,49 @@ def test_unreadable_markdown_file_is_skipped(
 
     # Assert
     assert blocks[0] == ParsedBlock("Good", None, "Good")
+
+
+def test_extract_text_blocks_reads_markdown_locally() -> None:
+    # Arrange
+    content = "# Монтаж\n\nДатчик крепится к раме.".encode()
+
+    # Act
+    blocks = extract_text_blocks("notes.md", content)
+
+    # Assert
+    assert [block.text for block in blocks] == ["Монтаж", "Датчик крепится к раме."]
+
+
+def test_extract_text_blocks_converts_html() -> None:
+    # Arrange
+    content = "<html><body><p>Монтаж датчика</p><p>Проверка питания</p></body></html>".encode()
+
+    # Act
+    blocks = extract_text_blocks("manual.html", content)
+
+    # Assert
+    assert "Монтаж датчика" in " ".join(block.text for block in blocks)
+
+
+def test_extract_text_blocks_rejects_binary_format() -> None:
+    # Arrange
+    content = b"%PDF-1.7"
+
+    # Act
+    with pytest.raises(DocumentParseError, match="requires MinerU"):
+        extract_text_blocks("scan.pdf", content)
+
+    # Assert
+    # Binary documents must go through MinerU instead of local parsing.
+
+
+def test_extract_text_blocks_rejects_empty_text() -> None:
+    # Arrange
+    content = b"   \n\n  "
+
+    # Act
+    with pytest.raises(DocumentParseError, match="No readable text"):
+        extract_text_blocks("empty.txt", content)
+
+    # Assert
+    # A whitespace-only upload must not create an empty document.

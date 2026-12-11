@@ -31,6 +31,19 @@ _WINDOWS_RESERVED_NAMES = frozenset(
 )
 
 
+def source_slug(filename: str) -> str:
+    """Return the stable stem used for pre-computed MinerU output directories.
+
+    The batch runner in ``scripts/mineru_batch.py`` uses the same algorithm, so
+    already processed results can be registered without running MinerU again.
+    """
+    stem = Path(str(filename)).stem
+    slug = _UNSAFE_FILENAME_CHARS.sub("_", stem)
+    slug = _WHITESPACE.sub("_", slug.strip())
+    slug = re.sub(r"_{2,}", "_", slug).strip("._")
+    return slug or "document"
+
+
 class KnowledgeStorageError(ValueError):
     """Raised when a storage operation cannot be performed safely."""
 
@@ -205,6 +218,18 @@ class KnowledgeStorage:
         if document_id < 1:
             raise KnowledgeStorageError("Document id must be positive")
         return self.processed_dir / str(document_id)
+
+    def preprocessed_dir_for(self, filename: str) -> Path | None:
+        """Return a batch-generated ``processed/<slug>/mineru`` directory if it exists."""
+        candidate = self.processed_dir / source_slug(filename) / MINERU_SUBDIR
+        try:
+            resolved = candidate.resolve()
+        except OSError:
+            return None
+        if not resolved.is_relative_to(self.processed_dir.resolve()):
+            return None
+        return candidate if candidate.is_dir() else None
+
 
     def extract_zip(
         self,

@@ -3,6 +3,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from app.core.scope import is_group_scope
 from app.knowledge.search import BM25Index
 from app.models.knowledge import KnowledgeChunk
 from app.repositories.knowledge import KnowledgeRepository
@@ -42,7 +43,10 @@ class KnowledgeRetrievalService:
         if not query:
             return []
 
-        chunks = await self._repository.list_chunks(enterprise_id, document_ids=document_ids)
+        chunks = await self._repository.list_chunks(
+            None if is_group_scope(enterprise_id) else enterprise_id,
+            document_ids=document_ids,
+        )
         if not chunks:
             return []
 
