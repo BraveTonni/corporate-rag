@@ -77,11 +77,13 @@ docker compose --profile prod up --build     # production-образ
 ```
 app/            маршруты, globals.css, провайдеры, тема без мигания
 components/
+  brand/        Mark — знак продукта
   shell/        AppShell, Sidebar, TopBar, ScopePicker, ThemeToggle, NavItem
-  chat/         ChatView, MessageList, Message, Answer, Citation, Composer, StatusLine, SourcesPanel
+  chat/         ChatView, MessageList, Message, Answer, Citation, Index, Composer, StatusLine, SourcesPanel
   sources/      SourcesView, UploadZone, SourceRow, IngestPanel, StatusBadge, DeleteDialog
   document/     DocumentView, ChunkList, MetaGrid
   settings/     SettingsView, PresetPicker, ParamSlider, Section, DangerZone
+  ui/           Keycap
 hooks/          useMedia
 lib/
   types.ts      доменные типы (Doc, Chunk, Cite, Message, Thread, Settings, SeedEntry)
@@ -105,7 +107,7 @@ lib/
 
 ## Тема
 
-Вся палитра, слои, акценты и анимации — в одном файле [`app/tokens.css`](app/tokens.css): две темы (тёмная по умолчанию, светлая), четыре слоя поверхностей, статусные цвета, пружинные кривые (`--ease-spring`) и утилиты `animate-rise`, `animate-fade`, `spring-press`, `spring-lift`. Компоненты используют только токены — ни одного `#hex`, `oklch()` или `bg-white` в `.tsx`. Подробный разбор палитры и правил — [`notes/07-theming.md`](notes/07-theming.md).
+Вся палитра, слои, акценты, типографика и движение — в одном файле [`app/tokens.css`](app/tokens.css): две темы (тёмная по умолчанию, светлая), четыре слоя поверхностей, графитовый ramp и патина нефрита как единственный акцент, статусные цвета, IBM Plex Sans + JetBrains Mono, утилиты `press`, `animate-rise`, `animate-fade` и слайд панели источников. Компоненты используют только токены — ни одного `#hex`, `oklch()` или `bg-white` в `.tsx`. Подробный разбор палитры и правил — [`notes/07-theming.md`](notes/07-theming.md), визуальный разбор и анимации — [`notes/13-visual.md`](notes/13-visual.md).
 
 Переключение: кнопка в шапке, цикл `light → dark → system`, выбор хранится в `localStorage`, тема применяется до первой отрисовки без мигания.
 
