@@ -258,6 +258,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const started = performance.now();
       const scope = scopeOf(current.scope);
 
+      // Follow-ups like "а подробнее?" carry no terms of their own, so the previous
+      // questions are prepended for retrieval. Long self-contained questions stay as is.
+      const thread = current.threads.find((item) => item.id === threadId);
+      const asked = (thread?.messages ?? [])
+        .filter((message) => message.role === "user")
+        .map((message) => message.text.trim())
+        .filter(Boolean);
+      const previous = asked.slice(-3, -1);
+      const searchQuery =
+        previous.length > 0 && question.trim().length < 120 ? `${previous.join(" ")} ${question}`.trim() : question;
+
       if (current.mode !== "backend") {
         const answer = query(inScope(current.docs, current.scope), question, current.settings);
         await generate(threadId, messageId, answer, current.settings, Math.round(performance.now() - started));
@@ -268,7 +279,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       abort.current = controller;
       let received = false;
       try {
-        for await (const event of askStream(scope, question, current.settings.topK, controller.signal)) {
+        for await (const event of askStream(scope, searchQuery, current.settings.topK, controller.signal)) {
           received = true;
           if (event.type === "phase") {
             dispatch({ type: "message/patch", threadId, id: messageId, patch: { phase: event.phase } });
@@ -301,7 +312,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
         if (isFallback(error)) {
           try {
-            const result = await searchRemote(scope, question, current.settings.topK);
+            const result = await searchRemote(scope, searchQuery, current.settings.topK);
             const answer = compose(question, result);
             dispatch({
               type: "message/patch",

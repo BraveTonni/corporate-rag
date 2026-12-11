@@ -1,9 +1,9 @@
 import type { Answer, Cite, SearchResult, Settings } from "./types";
-import { clip, sentences, tokens, words } from "./text";
+import { clip, sentences, tidy, tokens, words } from "./text";
 
 function ranked(snippet: string, question: string): { sentence: string; score: number }[] {
   const terms = new Set(words(question));
-  return sentences(snippet)
+  return sentences(tidy(snippet))
     .map((sentence) => {
       const found = words(sentence);
       const matched = found.filter((word) => terms.has(word)).length;
@@ -61,7 +61,7 @@ export function compose(question: string, result: SearchResult): Answer {
       maxScore,
     };
   }
-  return { text: `${clip(first.snippet, 220)} [${first.n}].`, cites: hits, abstained: false, maxScore };
+  return { text: `${clip(tidy(first.snippet), 220)} [${first.n}].`, cites: hits, abstained: false, maxScore };
 }
 
 export function usage(text: string, settings: Settings) {

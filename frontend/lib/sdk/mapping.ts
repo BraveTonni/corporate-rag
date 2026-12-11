@@ -1,5 +1,5 @@
 import type { Answer, Chunk, Cite, Doc, DocKind, DocStatus, SearchResult } from "../types";
-import { tokens } from "../text";
+import { tidy, tokens } from "../text";
 
 export type ApiDocumentStatus = "uploaded" | "processing" | "processed" | "failed";
 
@@ -140,7 +140,7 @@ function cite(source: ApiSource, snippet: string, n: number, fallbackEnterprise:
     enterpriseId,
     title: source.document_title,
     page: source.page ?? 1,
-    snippet,
+    snippet: tidy(snippet),
     score: max > 0 ? source.score / max : 0,
   };
 }

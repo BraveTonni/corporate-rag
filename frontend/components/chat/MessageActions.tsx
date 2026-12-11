@@ -104,7 +104,8 @@ export function MessageActions({ message, onRate, onRetry }: Props) {
 
       {details && message.meta ? (
         <p className="ml-1 text-[11px] text-muted">
-          {message.meta.model} · {duration(message.meta.latency)} · {message.meta.tokens} токенов
+          {message.meta.model} · {duration(message.meta.latency)}
+          {message.meta.tokens > 0 ? ` · ${message.meta.tokens} токенов` : ""}
           {message.meta.reason ? ` · причина: ${message.meta.reason}` : ""}
         </p>
       ) : null}

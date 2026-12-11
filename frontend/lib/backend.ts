@@ -222,7 +222,7 @@ export async function* askStream(
 ): AsyncGenerator<RemoteEvent> {
   let response: Response;
   try {
-    response = await fetch(`${basePath(scope)}/ask/stream`, {
+    response = await fetch(`${API_URL}${basePath(scope)}/ask/stream`, {
       method: "POST",
       headers: { Accept: "text/event-stream", "Content-Type": "application/json" },
       body: JSON.stringify({ question, ...(topK === undefined ? {} : { top_k: topK }) }),

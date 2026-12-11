@@ -268,6 +268,11 @@ sh scripts/up.sh
 Полный troubleshooting и health-чеклист — в
 [docs/infrastructure/operations.md](docs/infrastructure/operations.md#7-troubleshooting).
 
+## Презентация
+
+- [`Команда3_RAG_презентация.pptx`](Команда3_RAG_презентация.pptx) — 9 слайдов: задача, архитектура, база знаний, RAG-пайплайн, интерфейс, надёжность, демо и развитие.
+- [`Команда3_RAG_презентация.pdf`](Команда3_RAG_презентация.pdf) — та же презентация для показа без PowerPoint.
+
 ## Документация
 
 - [backend/README.md](backend/README.md) — API, слои, переменные, тесты

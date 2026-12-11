@@ -173,6 +173,19 @@ export function clip(text: string, limit: number): string {
   return clean.length > limit ? `${clean.slice(0, limit).trim()}…` : clean;
 }
 
+export function tidy(text: string): string {
+  return text
+    .replace(/\r/g, "")
+    .replace(/\*\*|__/g, "")
+    .replace(/\\n/g, " ")
+    .replace(/\\([\\`*_{}\[\]()#+.!|>-])/g, "$1")
+    .replace(/^\s*\|?(?:\s*:?-{2,}:?\s*\|)+\s*$/gm, "")
+    .replace(/\|/g, " ")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{2,}/g, "\n")
+    .trim();
+}
+
 export function overlap(a: string, b: string): number {
   const left = new Set(words(a));
   const right = words(b);
