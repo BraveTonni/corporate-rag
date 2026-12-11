@@ -32,7 +32,9 @@ export function DangerZone() {
             <AlertDialog.Dialog className="sm:max-w-[420px]">
               <AlertDialog.Header>
                 <AlertDialog.Icon status="danger" />
-                <AlertDialog.Heading>{action === "history" ? "Очистить историю?" : "Удалить загруженные документы?"}</AlertDialog.Heading>
+                <AlertDialog.Heading>
+                  {action === "history" ? "Очистить историю?" : "Удалить загруженные документы?"}
+                </AlertDialog.Heading>
               </AlertDialog.Header>
               <AlertDialog.Body>
                 {action === "history"

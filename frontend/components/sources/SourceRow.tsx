@@ -39,7 +39,13 @@ export function SourceRow({ doc, onReindex, onDelete }: Props) {
         <div className="flex items-center gap-0.5">
           <Tooltip>
             <Tooltip.Trigger>
-              <Button variant="ghost" size="sm" isIconOnly aria-label="Переиндексировать" onPress={() => onReindex(doc)}>
+              <Button
+                variant="ghost"
+                size="sm"
+                isIconOnly
+                aria-label="Переиндексировать"
+                onPress={() => onReindex(doc)}
+              >
                 <RefreshCw className="size-3.5" />
               </Button>
             </Tooltip.Trigger>

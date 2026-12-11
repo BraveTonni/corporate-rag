@@ -14,8 +14,8 @@ export function Citation({ cite, active }: { cite: Cite; active?: boolean }) {
           aria-label={`Источник ${cite.n}: ${cite.title}, страница ${cite.page}`}
           className={
             active
-              ? "animate-fade mx-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-accent px-1 align-baseline text-[11px] font-semibold text-accent-foreground"
-              : "animate-fade mx-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-accent-soft px-1 align-baseline text-[11px] font-semibold text-accent-soft-foreground hover:bg-accent hover:text-accent-foreground"
+              ? "mx-0.5 inline-flex h-5 min-w-5 animate-fade items-center justify-center rounded-md bg-accent px-1 align-baseline text-[11px] font-semibold text-accent-foreground"
+              : "mx-0.5 inline-flex h-5 min-w-5 animate-fade items-center justify-center rounded-md bg-accent-soft px-1 align-baseline text-[11px] font-semibold text-accent-soft-foreground hover:bg-accent hover:text-accent-foreground"
           }
         >
           {cite.n}

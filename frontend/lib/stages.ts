@@ -12,7 +12,12 @@ function pieces(text: string): string[] {
   return text.match(/\S+\s*/g) ?? [text];
 }
 
-export async function* stream(answer: Answer, settings: Settings, latency: number, signal?: AbortSignal): AsyncGenerator<StreamEvent> {
+export async function* stream(
+  answer: Answer,
+  settings: Settings,
+  latency: number,
+  signal?: AbortSignal,
+): AsyncGenerator<StreamEvent> {
   const started = Date.now();
   yield { kind: "phase", phase: "retrieving" };
   await wait(380 + Math.random() * 140, signal);

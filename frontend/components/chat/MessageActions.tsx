@@ -46,7 +46,7 @@ export function MessageActions({ message, onRate, onRetry }: Props) {
             isIconOnly
             aria-label="Ответ полезен"
             onPress={() => onRate(message.id, "up")}
-            className={message.feedback === "up" ? "text-success" : undefined}
+            className={message.feedback === "up" ? "text-success" : ""}
           >
             <ThumbsUp className="size-3.5" />
           </Button>
@@ -62,7 +62,7 @@ export function MessageActions({ message, onRate, onRetry }: Props) {
             isIconOnly
             aria-label="Ответ неточен"
             onPress={() => onRate(message.id, "down")}
-            className={message.feedback === "down" ? "text-danger" : undefined}
+            className={message.feedback === "down" ? "text-danger" : ""}
           >
             <ThumbsDown className="size-3.5" />
           </Button>
@@ -72,7 +72,13 @@ export function MessageActions({ message, onRate, onRetry }: Props) {
 
       <Tooltip>
         <Tooltip.Trigger>
-          <Button variant="ghost" size="sm" isIconOnly aria-label="Сгенерировать заново" onPress={() => onRetry(message.id)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            isIconOnly
+            aria-label="Сгенерировать заново"
+            onPress={() => onRetry(message.id)}
+          >
             <RotateCw className="size-3.5" />
           </Button>
         </Tooltip.Trigger>
@@ -82,7 +88,13 @@ export function MessageActions({ message, onRate, onRetry }: Props) {
       {message.meta ? (
         <Tooltip>
           <Tooltip.Trigger>
-            <Button variant="ghost" size="sm" isIconOnly aria-label="Детали ответа" onPress={() => setDetails((open) => !open)}>
+            <Button
+              variant="ghost"
+              size="sm"
+              isIconOnly
+              aria-label="Детали ответа"
+              onPress={() => setDetails((open) => !open)}
+            >
               <Info className="size-3.5" />
             </Button>
           </Tooltip.Trigger>

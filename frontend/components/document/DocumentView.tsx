@@ -14,7 +14,7 @@ import { DeleteDialog } from "@/components/sources/DeleteDialog";
 
 type Props = {
   id: string;
-  chunkId?: string;
+  chunkId?: string | undefined;
 };
 
 export function DocumentView({ id, chunkId }: Props) {
@@ -30,7 +30,9 @@ export function DocumentView({ id, chunkId }: Props) {
     if (!doc) return [];
     const needle = query.trim().toLowerCase();
     if (!needle) return doc.chunks;
-    return doc.chunks.filter((chunk) => chunk.text.toLowerCase().includes(needle) || chunk.section.toLowerCase().includes(needle));
+    return doc.chunks.filter(
+      (chunk) => chunk.text.toLowerCase().includes(needle) || chunk.section.toLowerCase().includes(needle),
+    );
   }, [doc, query]);
 
   if (!doc) {
@@ -39,12 +41,12 @@ export function DocumentView({ id, chunkId }: Props) {
         <FileQuestion className="size-8 text-muted" />
         <h1 className="text-base font-semibold">Документ недоступен</h1>
         <p className="max-w-md text-[13px] text-muted">
-          Источник удалён из базы знаний или относится к другой области. Цитата в диалоге останется, но фрагмент больше не открыть.
+          Источник удалён из базы знаний или относится к другой области. Цитата в диалоге останется, но фрагмент больше
+          не открыть.
         </p>
         <Link href="/sources">
           <Button variant="secondary" size="sm">
-            <ArrowLeft className="size-3.5" />
-            К базе знаний
+            <ArrowLeft className="size-3.5" />К базе знаний
           </Button>
         </Link>
       </div>
@@ -67,7 +69,13 @@ export function DocumentView({ id, chunkId }: Props) {
           <div className="ml-auto flex items-center gap-1">
             <Tooltip>
               <Tooltip.Trigger>
-                <Button variant="ghost" size="sm" isIconOnly aria-label="Переиндексировать" onPress={() => void reindex(doc.id)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  isIconOnly
+                  aria-label="Переиндексировать"
+                  onPress={() => void reindex(doc.id)}
+                >
                   <RefreshCw className="size-4" />
                 </Button>
               </Tooltip.Trigger>
@@ -75,7 +83,13 @@ export function DocumentView({ id, chunkId }: Props) {
             </Tooltip>
             <Tooltip>
               <Tooltip.Trigger>
-                <Button variant="ghost" size="sm" isIconOnly aria-label="Удалить документ" onPress={() => setTarget(true)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  isIconOnly
+                  aria-label="Удалить документ"
+                  onPress={() => setTarget(true)}
+                >
                   <Trash2 className="size-4 text-danger" />
                 </Button>
               </Tooltip.Trigger>
@@ -93,7 +107,9 @@ export function DocumentView({ id, chunkId }: Props) {
             <Alert.Indicator />
             <Alert.Content>
               <Alert.Title>{doc.stage}</Alert.Title>
-              <Alert.Description>Документ ещё не полностью доступен поиску: {Math.round(doc.progress)}%</Alert.Description>
+              <Alert.Description>
+                Документ ещё не полностью доступен поиску: {Math.round(doc.progress)}%
+              </Alert.Description>
             </Alert.Content>
             <Spinner size="sm" color="warning" />
           </Alert>

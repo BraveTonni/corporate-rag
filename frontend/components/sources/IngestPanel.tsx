@@ -9,8 +9,7 @@ export function IngestPanel({ docs }: { docs: Doc[] }) {
   return (
     <section className="rounded-xl border border-line bg-layer-2 p-3">
       <div className="mb-2 flex items-center gap-2 text-[12px] font-medium">
-        <Spinner size="sm" color="accent" />
-        В обработке: {docs.length}
+        <Spinner size="sm" color="accent" />В обработке: {docs.length}
       </div>
       <div className="flex flex-col gap-2.5">
         {docs.map((doc) => (

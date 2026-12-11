@@ -23,7 +23,8 @@ export function SourcesView() {
   const visible = useMemo(
     () =>
       scoped.filter((doc) => {
-        const byStatus = status === "all" || doc.status === status || (status === "processing" && doc.status === "queued");
+        const byStatus =
+          status === "all" || doc.status === status || (status === "processing" && doc.status === "queued");
         const byQuery = doc.name.toLowerCase().includes(query.trim().toLowerCase());
         return byStatus && byQuery;
       }),

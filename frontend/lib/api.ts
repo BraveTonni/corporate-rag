@@ -23,7 +23,7 @@ export async function read(file: File): Promise<string> {
 }
 
 export function query(docs: Doc[], question: string, settings: Settings): Answer {
-  return compose(question, search(build(docs), question, settings), settings);
+  return compose(question, search(build(docs), question, settings));
 }
 
 export function index(doc: Doc, text: string, settings: Settings): Doc {

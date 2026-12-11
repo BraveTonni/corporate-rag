@@ -39,7 +39,7 @@ export type Doc = {
   chunks: Chunk[];
   addedAt: string;
   raw?: string;
-  error?: string;
+  error?: string | undefined;
 };
 
 export type Cite = {
@@ -57,7 +57,7 @@ export type MessageMeta = {
   model: string;
   latency: number;
   tokens: number;
-  reason?: string;
+  reason?: string | undefined;
 };
 
 export type Message = {
@@ -66,10 +66,10 @@ export type Message = {
   text: string;
   cites: Cite[];
   status: MessageStatus;
-  phase?: Phase;
+  phase?: Phase | undefined;
   createdAt: string;
-  feedback?: Feedback;
-  meta?: MessageMeta;
+  feedback?: Feedback | undefined;
+  meta?: MessageMeta | undefined;
 };
 
 export type Thread = {
@@ -95,7 +95,7 @@ export type Answer = {
   text: string;
   cites: Cite[];
   abstained: boolean;
-  reason?: string;
+  reason?: string | undefined;
   maxScore: number;
 };
 

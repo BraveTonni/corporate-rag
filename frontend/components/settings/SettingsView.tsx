@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Check, SlidersHorizontal } from "lucide-react";
 import { Description, Input, Label, ListBox, Select, Switch, TextArea, TextField } from "@heroui/react";
 import { useStore } from "@/lib/store";
@@ -12,13 +11,6 @@ import { Section } from "./Section";
 
 export function SettingsView() {
   const { settings, update } = useStore();
-  const [saved, setSaved] = useState(false);
-
-  useEffect(() => {
-    setSaved(false);
-    const timer = setTimeout(() => setSaved(true), 700);
-    return () => clearTimeout(timer);
-  }, [settings]);
 
   return (
     <div className="flex h-full flex-col">
@@ -27,14 +19,8 @@ export function SettingsView() {
           <SlidersHorizontal className="size-4 text-muted" />
           <h1 className="text-base font-semibold">Настройки</h1>
           <span className="ml-auto flex items-center gap-1 text-[11px] text-muted">
-            {saved ? (
-              <>
-                <Check className="size-3 text-success" />
-                Сохранено автоматически
-              </>
-            ) : (
-              "Сохраняем…"
-            )}
+            <Check className="size-3 text-success" />
+            Сохраняется автоматически
           </span>
         </div>
         <p className="mt-0.5 text-[12px] text-muted">
@@ -44,11 +30,17 @@ export function SettingsView() {
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-8">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-3">
-          <Section title="Пресеты" description="Быстрые сочетания поиска. Ручная правка полей ниже снимает выбор пресета.">
+          <Section
+            title="Пресеты"
+            description="Быстрые сочетания поиска. Ручная правка полей ниже снимает выбор пресета."
+          >
             <PresetPicker settings={settings} onApply={update} />
           </Section>
 
-          <Section title="Поиск по документам" description="Сколько фрагментов доставать из индекса и насколько строго отсекать нерелевантное.">
+          <Section
+            title="Поиск по документам"
+            description="Сколько фрагментов доставать из индекса и насколько строго отсекать нерелевантное."
+          >
             <ParamSlider
               label="Top-K"
               value={settings.topK}
@@ -80,7 +72,10 @@ export function SettingsView() {
             </Switch>
           </Section>
 
-          <Section title="Нарезка документов" description="Размер фрагмента и перекрытие. Применяется к новым документам и при переиндексации.">
+          <Section
+            title="Нарезка документов"
+            description="Размер фрагмента и перекрытие. Применяется к новым документам и при переиндексации."
+          >
             <ParamSlider
               label="Размер фрагмента"
               value={settings.chunkSize}
@@ -152,7 +147,10 @@ export function SettingsView() {
             </TextField>
           </Section>
 
-          <Section title="Системный промпт" description="Инструкции модели: только по документам, честный отказ, ссылки номерами.">
+          <Section
+            title="Системный промпт"
+            description="Инструкции модели: только по документам, честный отказ, ссылки номерами."
+          >
             <TextField value={settings.prompt} onChange={(value) => update({ prompt: value })}>
               <Label>Промпт</Label>
               <TextArea rows={5} />

@@ -7,7 +7,7 @@ import type { Chunk } from "@/lib/types";
 
 type Props = {
   chunks: Chunk[];
-  activeId?: string;
+  activeId?: string | undefined;
   query: string;
 };
 
@@ -36,7 +36,11 @@ export function ChunkList({ chunks, activeId, query }: Props) {
   };
 
   if (!chunks.length) {
-    return <p className="rounded-xl border border-dashed border-line px-4 py-8 text-center text-[12px] text-muted">Фрагменты не найдены.</p>;
+    return (
+      <p className="rounded-xl border border-dashed border-line px-4 py-8 text-center text-[12px] text-muted">
+        Фрагменты не найдены.
+      </p>
+    );
   }
 
   return (

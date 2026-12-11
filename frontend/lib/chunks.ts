@@ -5,7 +5,7 @@ function sections(text: string): { title: string; body: string }[] {
   const parts = text.split(/^#{1,6}\s+/m).filter(Boolean);
   if (parts.length <= 1) return [{ title: "Документ", body: text }];
   return parts.map((part) => {
-    const [first, ...rest] = part.split("\n");
+    const [first = "", ...rest] = part.split("\n");
     return { title: first.trim(), body: rest.join("\n").trim() };
   });
 }

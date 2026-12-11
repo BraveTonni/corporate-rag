@@ -54,7 +54,11 @@ export function Sidebar({ onNavigate }: Props) {
       <div className="flex items-center justify-between px-4 pb-1">
         <span className="text-[11px] font-medium tracking-wide text-muted uppercase">История</span>
         {threads.length ? (
-          <button type="button" onClick={clearHistory} className="text-[11px] text-muted transition-colors hover:text-danger">
+          <button
+            type="button"
+            onClick={clearHistory}
+            className="text-[11px] text-muted transition-colors hover:text-danger"
+          >
             Очистить
           </button>
         ) : null}
@@ -66,7 +70,10 @@ export function Sidebar({ onNavigate }: Props) {
             {threads.map((thread) => (
               <div
                 key={thread.id}
-                className={cn("group flex items-center rounded-lg", thread.id === activeId ? "bg-subtle" : "hover:bg-subtle")}
+                className={cn(
+                  "group flex items-center rounded-lg",
+                  thread.id === activeId ? "bg-subtle" : "hover:bg-subtle",
+                )}
               >
                 <button
                   type="button"
@@ -90,7 +97,9 @@ export function Sidebar({ onNavigate }: Props) {
             ))}
           </div>
         ) : (
-          <p className="px-2.5 py-2 text-[12px] leading-relaxed text-muted">Здесь появятся ваши диалоги. Задайте первый вопрос.</p>
+          <p className="px-2.5 py-2 text-[12px] leading-relaxed text-muted">
+            Здесь появятся ваши диалоги. Задайте первый вопрос.
+          </p>
         )}
       </ScrollShadow>
 

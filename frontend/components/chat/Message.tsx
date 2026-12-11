@@ -38,7 +38,7 @@ export function Message({ message, onRate, onRetry }: Props) {
   const streaming = message.status === "streaming";
 
   return (
-    <article className="animate-rise flex gap-3">
+    <article className="flex animate-rise gap-3">
       <div className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-soft-foreground">
         <Sparkles className="size-3.5" />
       </div>

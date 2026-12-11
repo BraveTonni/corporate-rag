@@ -26,7 +26,10 @@ export function ParamSlider({ label, hint, value, min, max, step, format, onChan
         minValue={min}
         maxValue={max}
         step={step}
-        onChange={(next) => onChange(Array.isArray(next) ? next[0] : next)}
+        onChange={(next) => {
+          const picked = Array.isArray(next) ? next[0] : next;
+          if (typeof picked === "number") onChange(picked);
+        }}
       >
         <Slider.Track>
           <Slider.Fill />

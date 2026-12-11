@@ -60,7 +60,14 @@ export function Composer({ value, streaming, onChange, onSend, onStop, inputRef 
               <Tooltip.Content>Остановить (Esc)</Tooltip.Content>
             </Tooltip>
           ) : (
-            <Button variant="primary" isIconOnly aria-label="Отправить вопрос" isDisabled={!value.trim()} onPress={submit} className="spring-press">
+            <Button
+              variant="primary"
+              isIconOnly
+              aria-label="Отправить вопрос"
+              isDisabled={!value.trim()}
+              onPress={submit}
+              className="spring-press"
+            >
               <ArrowUp className="size-4" />
             </Button>
           )}
