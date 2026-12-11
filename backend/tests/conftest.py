@@ -1,7 +1,14 @@
 """Shared fixtures with an isolated in-memory database and knowledge storage."""
 
+import os
 from collections.abc import AsyncIterator
 from pathlib import Path
+
+# The repository may contain a local Compose .env; tests must not inherit it.
+os.environ["APP_ENV"] = "test"
+os.environ["S3_ENABLED"] = "false"
+os.environ["DATABASE_URL"] = "sqlite+aiosqlite://"
+os.environ["LLM_API_KEY"] = ""
 
 import pytest
 from httpx import ASGITransport, AsyncClient
