@@ -1,10 +1,12 @@
+[English](../../en/backend/configuration.md) | Русский
+
 # Конфигурация
 
 Настройки backend читаются `pydantic-settings` из переменных окружения и файла
 `.env` (`backend/app/core/config.py`). Источник истины — код; значения в таблицах
 ниже — **дефолты кода**, если не указано иное. Примеры для Docker и локального
-запуска лежат в [`backend/.env.example`](../../backend/.env.example) и
-[`backend/.env.local.example`](../../backend/.env.local.example).
+запуска лежат в [`backend/.env.example`](../../../backend/.env.example) и
+[`backend/.env.local.example`](../../../backend/.env.local.example).
 
 ---
 

@@ -1,3 +1,5 @@
+[English](../../en/operations/mineru-processing.md) | Русский
+
 # MinerU: статус и передача работы
 
 > Операционный handoff. Обновлено по состоянию `_run_report.json`

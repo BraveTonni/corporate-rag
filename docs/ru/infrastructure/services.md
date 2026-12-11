@@ -1,6 +1,8 @@
+[English](../../en/infrastructure/services.md) | Русский
+
 # Сервисы инфраструктуры
 
-Инфраструктурный модуль [`infra/compose.yaml`](../../infra/compose.yaml)
+Инфраструктурный модуль [`infra/compose.yaml`](../../../infra/compose.yaml)
 поднимает PostgreSQL, SeaweedFS (S3), Qdrant и MinerU. API и frontend — это
 сервисы приложений (`backend/`, `frontend/`), они описаны в
 [compose.md](compose.md).
@@ -138,7 +140,7 @@ bucket: corporate-rag (S3_BUCKET)
 
 | Параметр | Значение |
 | --- | --- |
-| Сборка | [`infra/mineru/Dockerfile`](../../infra/mineru/Dockerfile), база `${MINERU_BASE_IMAGE}` (в примере `vllm/vllm-openai:v0.30.0`), `mineru[torch]==${MINERU_VERSION}` (в примере `4.4.3`) |
+| Сборка | [`infra/mineru/Dockerfile`](../../../infra/mineru/Dockerfile), база `${MINERU_BASE_IMAGE}` (в примере `vllm/vllm-openai:v0.30.0`), `mineru[torch]==${MINERU_VERSION}` (в примере `4.4.3`) |
 | Профиль | `mineru` — без профиля сервис не запускается |
 | Порт | `${MINERU_BIND}:${MINERU_PORT}:8000` (по умолчанию `127.0.0.1:8001` → контейнер `8000`) |
 | Внутри сети | `http://mineru:8000` |

@@ -1,3 +1,5 @@
+[English](../en/ci-cd.md) | Русский
+
 # CI/CD
 
 В репозитории два GitHub Actions workflow и конфигурация Dependabot. Документ
@@ -5,9 +7,9 @@
 GitHub Actions не проверялся** в рамках этой документации: ниже — что настроено,
 а не утверждение, что CI зелёный.
 
-- [`.github/workflows/backend-ci.yml`](../.github/workflows/backend-ci.yml)
-- [`.github/workflows/frontend.yml`](../.github/workflows/frontend.yml)
-- [`.github/dependabot.yml`](../.github/dependabot.yml)
+- [`.github/workflows/backend-ci.yml`](../../.github/workflows/backend-ci.yml)
+- [`.github/workflows/frontend.yml`](../../.github/workflows/frontend.yml)
+- [`.github/dependabot.yml`](../../.github/dependabot.yml)
 
 ---
 

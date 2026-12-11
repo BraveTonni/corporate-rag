@@ -1,10 +1,12 @@
+[English](../../en/frontend/integration.md) | Русский
+
 # Интеграция frontend ↔ backend
 
 Статус: **подключено**. Frontend работает с реальным API
 (`NEXT_PUBLIC_API_MODE=auto|backend`), мок-движок остаётся fallback'ом, если
-backend недоступен. Клиент — [`frontend/lib/backend.ts`](../../frontend/lib/backend.ts),
-маппинг — [`frontend/lib/sdk/mapping.ts`](../../frontend/lib/sdk/mapping.ts),
-фасад — [`frontend/lib/api.ts`](../../frontend/lib/api.ts).
+backend недоступен. Клиент — [`frontend/lib/backend.ts`](../../../frontend/lib/backend.ts),
+маппинг — [`frontend/lib/sdk/mapping.ts`](../../../frontend/lib/sdk/mapping.ts),
+фасад — [`frontend/lib/api.ts`](../../../frontend/lib/api.ts).
 
 Реализовано: список предприятий, групповой режим (агрегация на сервере),
 документы, загрузка/обработка/переиндексация/удаление, фрагменты документа,
@@ -15,7 +17,7 @@ backend недоступен. Клиент — [`frontend/lib/backend.ts`](../..
 «разрывы» и «план» описывают состояние до подключения.
 
 Источник истины по API — код backend; проектные ожидания frontend из
-[`frontend/notes/06-backend-contract.md`](../../frontend/notes/06-backend-contract.md)
+[`frontend/notes/06-backend-contract.md`](../../../frontend/notes/06-backend-contract.md)
 остаются референсом, но фактический API отличается.
 
 ---
@@ -248,4 +250,4 @@ CORS проверяется из браузера на `http://localhost:3000`; 
 - [README.md](README.md)
 - [../backend/api-contract.md](../backend/api-contract.md)
 - [../backend/rag.md](../backend/rag.md)
-- [`frontend/notes/12-backend-integration.md`](../../frontend/notes/12-backend-integration.md)
+- [`frontend/notes/12-backend-integration.md`](../../../frontend/notes/12-backend-integration.md)

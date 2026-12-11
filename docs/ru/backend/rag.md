@@ -1,3 +1,5 @@
+[English](../../en/backend/rag.md) | Русский
+
 # RAG-конвейер
 
 Документ описывает фактическую реализацию retrieval-augmented generation:
@@ -346,7 +348,7 @@ take top_k                                  # RAG_TOP_K=8 или из запро
 - если исходник пропал локально, он восстанавливается из S3 перед обработкой.
 
 `input`-ключи и содержимое документов не логируются; ошибки S3 — безопасные
-сообщения. Подробнее: [`integrations/s3.py`](../../backend/app/integrations/s3.py).
+сообщения. Подробнее: [`integrations/s3.py`](../../../backend/app/integrations/s3.py).
 
 ---
 

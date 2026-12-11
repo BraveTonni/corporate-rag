@@ -1,3 +1,5 @@
+[English](../../en/frontend/README.md) | Русский
+
 # Frontend — RAG Studio (прототип)
 
 Веб-интерфейс чата по документам предприятий и группы компаний. Это
@@ -10,6 +12,14 @@
 - Состояние: React Context + `useReducer` + persist в `localStorage`.
 - Демо-корпус: 9 документов, предприятия `group`, `north`, `south`,
   `logistics`, `service`.
+
+Экран чата — ответ с цитатами `[n]` и панель источников:
+
+![Чат — ответ с цитатами и панелью источников](../../assets/chat.png)
+
+База знаний — документы, фильтры и очередь индексации:
+
+![База знаний — документы, фильтры, очередь индексации](../../assets/sources.png)
 
 ---
 
@@ -181,7 +191,7 @@ docker compose --profile prod up --build       # prod-профиль
 - Автотестов frontend нет (нет тестового скрипта/фреймворка).
 
 Подробный разбор политики качества — в
-[`frontend/notes/09-quality.md`](../../frontend/notes/09-quality.md).
+[`frontend/notes/09-quality.md`](../../../frontend/notes/09-quality.md).
 
 ---
 
@@ -215,4 +225,4 @@ docker compose --profile prod up --build       # prod-профиль
 - [integration.md](integration.md)
 - [../architecture.md](../architecture.md)
 - [../backend/api-contract.md](../backend/api-contract.md)
-- [`frontend/notes/12-backend-integration.md`](../../frontend/notes/12-backend-integration.md)
+- [`frontend/notes/12-backend-integration.md`](../../../frontend/notes/12-backend-integration.md)

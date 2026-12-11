@@ -1,3 +1,5 @@
+[English](../../en/backend/testing.md) | Русский
+
 # Тестирование и проверки качества
 
 Backend проверяется `pytest`, `pyright` и `ruff`. Тесты изолированы: in-memory

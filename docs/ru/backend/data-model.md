@@ -1,9 +1,11 @@
+[English](../../en/backend/data-model.md) | Русский
+
 # Модель данных
 
 Backend хранит знания в двух таблицах PostgreSQL (локально — SQLite):
 `knowledge_documents` и `knowledge_chunks`. Отдельной таблицы предприятий,
 пользователей или истории нет. Модели описаны в
-[`backend/app/models/knowledge.py`](../../backend/app/models/knowledge.py),
+[`backend/app/models/knowledge.py`](../../../backend/app/models/knowledge.py),
 создание таблиц — в `app/db/init_db.py` через `Base.metadata.create_all`.
 
 ---

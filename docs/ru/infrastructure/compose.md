@@ -1,3 +1,5 @@
+[English](../../en/infrastructure/compose.md) | Русский
+
 # Docker Compose
 
 Стек собирается модульно: корневой `compose.yaml` подключает три независимых
@@ -120,20 +122,18 @@ docker compose --profile prod up --build        # prod-профиль
 
 | Файл | Шаблон | Что задаёт |
 | --- | --- | --- |
-| `infra/.env` | [`infra/.env.example`](../../infra/.env.example) | образы, порты, PostgreSQL, S3, Qdrant, MinerU |
-| `backend/.env` | [`backend/.env.example`](../../backend/.env.example) | API, DeepSeek, RAG, MinerU, S3 feature flag |
-| `backend/.env.local` | [`backend/.env.local.example`](../../backend/.env.local.example) | локальный uvicorn без Docker |
-| `frontend/.env` | [`frontend/.env.example`](../../frontend/.env.example) | образ, bind и порт frontend |
+| `infra/.env` | [`infra/.env.example`](../../../infra/.env.example) | образы, порты, PostgreSQL, S3, Qdrant, MinerU |
+| `backend/.env` | [`backend/.env.example`](../../../backend/.env.example) | API, DeepSeek, RAG, MinerU, S3 feature flag |
+| `backend/.env.local` | [`backend/.env.local.example`](../../../backend/.env.local.example) | локальный uvicorn без Docker |
+| `frontend/.env` | [`frontend/.env.example`](../../../frontend/.env.example) | образ, bind и порт frontend |
 
 Root-оркестратор читает все три. `backend/.env.example` **не содержит**
 `POSTGRES_*` и ключей S3 — они приходят из `infra/.env` при root-запуске.
 
 Подготовка:
 
-```powershell
-Copy-Item infra/.env.example infra/.env
-Copy-Item backend/.env.example backend/.env
-Copy-Item frontend/.env.example frontend/.env
+```sh
+just bootstrap
 # заполнить LLM_API_KEY в backend/.env
 ```
 
@@ -161,15 +161,17 @@ Copy-Item frontend/.env.example frontend/.env
 
 ## 5. Запуск и остановка
 
-Один скрипт из корня репозитория создаёт недостающие env-файлы из шаблонов и
-запускает `docker compose up --build`:
-
-```powershell
-.\scripts\up.ps1
-```
+Одна команда из корня репозитория создаёт недостающие env-файлы из шаблонов и
+запускает `docker compose up -d --build`:
 
 ```sh
-sh scripts/up.sh
+just up
+```
+
+С MinerU (GPU):
+
+```sh
+just up-mineru
 ```
 
 Эквивалентные явные команды:
@@ -223,8 +225,8 @@ docker compose -f compose.yaml --profile mineru config > $null
 ## 7. Caveats
 
 1. **Три env-файла обязательны для root-запуска.** Без `backend/.env` или
-   `frontend/.env` compose не сможет подставить переменные; скрипты
-   `scripts/up.ps1` и `scripts/up.sh` создают их из шаблонов автоматически.
+   `frontend/.env` compose не сможет подставить переменные; `just bootstrap`
+   (или сразу `just up`) создаёт их из шаблонов автоматически.
 2. **Модульный запуск backend отдельно** требует `POSTGRES_*` и `S3_*` в
    `backend/.env`: compose-модуль ссылается на них, хотя шаблон их не содержит.
 3. **MinerU не входит в depends_on.** API стартует без него; ошибка обработки

@@ -1,3 +1,5 @@
+[English](../../en/backend/README.md) | Русский
+
 # Backend — FastAPI, SQLAlchemy 2, MinerU, DeepSeek
 
 Слоистый backend корпоративной RAG-системы: FastAPI, асинхронный SQLAlchemy 2,
@@ -74,7 +76,7 @@ flowchart TB
 | `knowledge` | storage, parser, chunking, BM25; без сети, БД и глобальных настроек |
 | `core` | настройки, доменные исключения, логирование |
 
-Правила подробно зафиксированы в [backend/AGENTS.md](../../backend/AGENTS.md):
+Правила подробно зафиксированы в [backend/AGENTS.md](../../../backend/AGENTS.md):
 зависимости только вниз, ожидаемые ошибки — наследники `AppError`, для каждого
 сценария есть Pydantic-схемы, новые настройки появляются вместе с кодом.
 

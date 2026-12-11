@@ -253,7 +253,7 @@ curl.exe -OJ "http://localhost:8000/api/v1/enterprises/group/evaluations/runs/1/
 ```
 
 Формат результата, правила 0/1/2, hit rate, таймауты и ограничения — в
-[../docs/backend/evaluation.md](../docs/backend/evaluation.md).
+[../docs/ru/backend/README.md](../docs/ru/backend/README.md).
 
 ### Примеры
 
