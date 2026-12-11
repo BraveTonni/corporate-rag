@@ -80,7 +80,7 @@ git push origin backend
 ## 7. Статус на момент пуша
 
 - Ветка `feat/rag-frontend` запушена в `origin`, HEAD `bc6c739`, remote tracking настроен.
-- PR: https://github.com/BraveTonni/hackaton/pull/new/feat/rag-frontend (base — `backend`).
+- PR [#2](https://github.com/BraveTonni/hackaton/pull/2) создан: base — `backend`, состояние OPEN, `mergeable: MERGEABLE`. CI: `.github/workflows/frontend.yml`.
 - Проверено: `origin/backend` — предок ветки, впереди 11 коммитов, позади 0 → слияние **fast-forward**, конфликтов нет.
 - CI `.github/workflows/frontend.yml` на PR прогонит `npm ci`, typecheck, lint, format:check и build.
 - Бэкенд в `origin/backend` уже реализован; фактический API и разрывы для интеграции — в [12-backend-integration.md](12-backend-integration.md).
