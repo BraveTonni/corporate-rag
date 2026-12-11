@@ -1,0 +1,29 @@
+services:
+  dev:
+    profiles:
+      - dev
+    build:
+      context: .
+      target: dev
+    command: ["npm", "run", "dev", "--", "-H", "0.0.0.0"]
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: development
+      WATCHPACK_POLLING: "true"
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/.next
+
+  prod:
+    profiles:
+      - prod
+    build:
+      context: .
+      target: prod
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+    restart: unless-stopped
