@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@heroui/react";
 import { PRESETS } from "@/lib/config";
 import type { Settings } from "@/lib/types";
 
@@ -36,14 +37,15 @@ export function PresetPicker({
               type="button"
               onClick={() => onApply({ topK: preset.topK, threshold: preset.threshold, rerank: preset.rerank })}
               aria-pressed={active}
-              className={
+              className={cn(
+                "rounded-xl border px-3 py-2 text-left transition-colors focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none",
                 active
-                  ? "rounded-xl border border-accent bg-accent-soft px-3 py-2 text-left"
-                  : "rounded-xl border border-line bg-layer-1 px-3 py-2 text-left transition-colors hover:border-accent/50"
-              }
+                  ? "border-line-strong bg-layer-2"
+                  : "border-line bg-layer-1 hover:border-line-strong hover:bg-layer-2",
+              )}
             >
               <span className="block text-[13px] font-medium">{preset.label}</span>
-              <span className="block text-[11px] text-muted">
+              <span className="block font-mono text-[10px] text-muted">
                 top-K {preset.topK} · порог {preset.threshold.toFixed(2)}
                 {preset.rerank ? " · rerank" : ""}
               </span>

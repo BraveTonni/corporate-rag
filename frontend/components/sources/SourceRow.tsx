@@ -16,7 +16,7 @@ type Props = {
 
 export function SourceRow({ doc, onReindex, onDelete }: Props) {
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-line bg-layer-1 px-4 py-3 transition-colors hover:border-accent/40 md:flex-row md:items-center">
+    <div className="flex flex-col gap-3 rounded-lg border border-line bg-layer-1 px-4 py-3 transition-colors hover:bg-layer-2 md:flex-row md:items-center">
       <Link href={`/sources/${doc.id}`} className="flex min-w-0 flex-1 items-center gap-3 focus-visible:outline-none">
         <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-subtle text-muted">
           <FileText className="size-4" />
@@ -35,7 +35,7 @@ export function SourceRow({ doc, onReindex, onDelete }: Props) {
 
       <div className="flex items-center gap-2 md:gap-3">
         <StatusBadge status={doc.status} progress={doc.progress} />
-        <span className="hidden w-24 shrink-0 text-[11px] text-muted md:block">{date(doc.addedAt)}</span>
+        <span className="hidden w-24 shrink-0 text-[11px] text-muted tabular-nums md:block">{date(doc.addedAt)}</span>
         <div className="flex items-center gap-0.5">
           <Tooltip>
             <Tooltip.Trigger>
