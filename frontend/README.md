@@ -125,7 +125,6 @@ components/
   sources/      SourcesView, UploadZone, SourceRow, IngestPanel, StatusBadge, DeleteDialog
   document/     DocumentView, ChunkList, MetaGrid
   settings/     SettingsView, PresetPicker, ParamSlider, Section, DangerZone
-  ui/           Keycap
 hooks/          useMedia
 lib/
   types.ts      доменные типы (Doc, Chunk, Cite, Message, Thread, Settings, SeedEntry)

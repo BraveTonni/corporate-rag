@@ -3,7 +3,6 @@
 import { useLayoutEffect, type RefObject } from "react";
 import { ArrowUp, Square } from "lucide-react";
 import { Button, Tooltip } from "@heroui/react";
-import { Keycap } from "@/components/ui/Keycap";
 
 const MAX_HEIGHT = 180;
 
@@ -73,17 +72,6 @@ export function Composer({ value, streaming, onChange, onSend, onStop, inputRef 
               <ArrowUp className="size-4" />
             </Button>
           )}
-        </div>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-muted">
-          <span className="flex items-center gap-1.5">
-            <Keycap>Enter</Keycap> отправить
-            <span className="text-line-strong">·</span>
-            <Keycap>Shift+Enter</Keycap> новая строка
-          </span>
-          <span className="hidden items-center gap-1.5 sm:flex">
-            <Keycap>/</Keycap> фокус
-            <Keycap>Esc</Keycap> остановить
-          </span>
         </div>
       </div>
     </div>
