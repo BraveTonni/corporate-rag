@@ -248,4 +248,4 @@ lib/      types · store · api · seed · text · search · answer · stages ·
 
 Отложено осознанно: реальный бэкенд (контракт в [06-backend-contract.md](06-backend-contract.md)), PDF/DOCX-парсинг, авторизация, мультиколлекции, retrieval-плейграунд, оценка качества.
 
-Полная сверка с ТЗ хакатона, разрывы и план этапов 1–5 — в [08-compliance.md](08-compliance.md).
+Полная сверка с ТЗ по фронтенд-периметру — в [08-compliance.md](08-compliance.md). Строгие проверки кода — в [09-quality.md](09-quality.md), подготовка ветки к merge — в [10-merge.md](10-merge.md), контейнеры — в [11-docker.md](11-docker.md).
