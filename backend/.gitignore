@@ -21,3 +21,6 @@ knowledge/external/*
 knowledge/processed/*
 !knowledge/processed/.gitkeep
 .tmp_docs/
+
+# Evaluation artifacts (may quote internal documentation)
+results/
