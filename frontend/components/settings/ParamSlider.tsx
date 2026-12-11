@@ -18,7 +18,7 @@ export function ParamSlider({ label, hint, value, min, max, step, format, onChan
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-3">
         <span className="text-[13px] font-medium">{label}</span>
-        <span className="rounded-md bg-subtle px-1.5 py-0.5 text-[12px] tabular-nums">{format(value)}</span>
+        <span className="font-mono text-[11px] text-ink-secondary tabular-nums">{format(value)}</span>
       </div>
       <Slider
         aria-label={label}

@@ -39,7 +39,7 @@ export function DocumentView({ id, chunkId }: Props) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
         <FileQuestion className="size-8 text-muted" />
-        <h1 className="text-base font-semibold">Документ недоступен</h1>
+        <h1 className="text-[15px] font-medium">Документ недоступен</h1>
         <p className="max-w-md text-[13px] text-muted">
           Источник удалён из базы знаний или относится к другой области. Цитата в диалоге останется, но фрагмент больше
           не открыть.
@@ -64,7 +64,7 @@ export function DocumentView({ id, chunkId }: Props) {
           >
             <ArrowLeft className="size-4" />
           </Link>
-          <h1 className="min-w-0 truncate text-base font-semibold">{doc.name}</h1>
+          <h1 className="min-w-0 truncate text-[15px] font-medium">{doc.name}</h1>
           <StatusBadge status={doc.status} progress={doc.progress} />
           <div className="ml-auto flex items-center gap-1">
             <Tooltip>
@@ -132,12 +132,12 @@ export function DocumentView({ id, chunkId }: Props) {
           <h2 className="text-sm font-medium">
             Фрагменты <span className="text-muted">({doc.chunks.length})</span>
           </h2>
-          <div className="flex h-9 items-center gap-2 rounded-lg border border-line bg-layer-1 px-2.5 sm:w-72">
+          <div className="flex h-9 items-center gap-2 rounded-lg border border-line bg-layer-1 px-2.5 focus-within:border-line-strong sm:w-72">
             <Search className="size-4 shrink-0 text-muted" />
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Поиск по тексту фрагментов"
+              placeholder="Поиск по фрагментам"
               aria-label="Поиск по фрагментам"
               className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted"
             />
@@ -145,7 +145,7 @@ export function DocumentView({ id, chunkId }: Props) {
         </div>
 
         <div className="mt-2">
-          <ChunkList chunks={visible} activeId={chunkId} query={query} />
+          <ChunkList chunks={visible} activeId={chunkId} />
         </div>
 
         {narrow && chunkId ? <p className="pb-4 text-center text-[11px] text-muted">Цитата подсвечена выше</p> : null}

@@ -37,7 +37,7 @@ export function UploadZone({ scope, onUpload }: Props) {
         setDrag(false);
         send(event.dataTransfer.files);
       }}
-      className={`flex flex-col gap-3 rounded-xl border border-dashed p-4 transition-colors sm:flex-row sm:items-center ${
+      className={`flex flex-col gap-3 rounded-lg border border-dashed p-4 transition-colors sm:flex-row sm:items-center ${
         drag ? "border-accent bg-accent-soft" : "border-line bg-layer-1"
       }`}
     >
@@ -51,7 +51,7 @@ export function UploadZone({ scope, onUpload }: Props) {
         </p>
       </div>
       {scope === GROUP ? <EnterpriseSelect value={enterprise} onChange={setEnterprise} /> : null}
-      <Button variant="secondary" onPress={() => input.current?.click()}>
+      <Button variant="secondary" className="press" onPress={() => input.current?.click()}>
         Выбрать файлы
       </Button>
       <input

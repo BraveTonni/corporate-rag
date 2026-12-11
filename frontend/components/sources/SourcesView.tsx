@@ -35,10 +35,9 @@ export function SourcesView() {
     <div className="flex h-full flex-col">
       <header className="shrink-0 border-b border-line px-4 py-4 md:px-8">
         <div className="flex flex-wrap items-center gap-2">
-          <Database className="size-4 text-muted" />
-          <h1 className="text-base font-semibold">База знаний</h1>
-          <span className="rounded-md bg-subtle px-1.5 py-0.5 text-[11px] text-muted">{scopeLabel(scope)}</span>
-          <span className="ml-auto text-[12px] text-muted">
+          <h1 className="text-[15px] font-medium">База знаний</h1>
+          <span className="text-[12px] text-muted">{scopeLabel(scope)}</span>
+          <span className="ml-auto font-mono text-[10px] text-muted tabular-nums">
             {scoped.length} {plural(scoped.length, "документ", "документа", "документов")}
           </span>
         </div>
@@ -59,7 +58,7 @@ export function SourcesView() {
               ))}
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-line py-12 text-center">
+            <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-line py-12 text-center">
               <Database className="size-6 text-muted" />
               <p className="text-sm font-medium">Документы не найдены</p>
               <p className="max-w-sm text-[12px] text-muted">

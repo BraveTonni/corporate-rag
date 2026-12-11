@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, SlidersHorizontal } from "lucide-react";
+import { Check } from "lucide-react";
 import { Description, Input, Label, ListBox, Select, Switch, TextArea, TextField } from "@heroui/react";
 import { useStore } from "@/lib/store";
 import { MODELS } from "@/lib/config";
@@ -16,14 +16,13 @@ export function SettingsView() {
     <div className="flex h-full flex-col">
       <header className="shrink-0 border-b border-line px-4 py-3 md:px-8">
         <div className="flex items-center gap-2">
-          <SlidersHorizontal className="size-4 text-muted" />
-          <h1 className="text-base font-semibold">Настройки</h1>
+          <h1 className="text-[15px] font-medium">Настройки</h1>
           <span className="ml-auto flex items-center gap-1 text-[11px] text-muted">
             <Check className="size-3 text-success" />
             Сохраняется автоматически
           </span>
         </div>
-        <p className="mt-0.5 text-[12px] text-muted">
+        <p className="mt-1 text-[12px] text-muted">
           Параметры поиска и генерации применяются к следующему ответу во всех диалогах.
         </p>
       </header>
