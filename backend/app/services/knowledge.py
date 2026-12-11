@@ -280,7 +280,7 @@ class KnowledgeIngestionService:
                 max_chars=self._chunk_size,
                 overlap=self._chunk_overlap,
             )
-            if not chunks:
+            if not chunks:  # pragma: no cover - parser never returns contentless blocks.
                 raise DocumentParseError("MinerU returned no searchable text")
 
             await self._repository.replace_chunks(

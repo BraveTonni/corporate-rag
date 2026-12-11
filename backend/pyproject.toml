@@ -44,6 +44,15 @@ testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-q"
 
+[tool.coverage.run]
+# The default tracer loses line events after SQLAlchemy's greenlet-based awaits,
+# so sys.monitoring is used explicitly to keep coverage reliable on Python 3.12+.
+core = "sysmon"
+
+[tool.coverage.report]
+show_missing = true
+precision = 2
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"

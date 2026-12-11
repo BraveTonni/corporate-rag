@@ -1,93 +1,18 @@
-"""End-to-end tests for the MinerU ingestion service."""
+"""Tests for the MinerU ingestion service and its transaction handling."""
 
-import io
-import json
-import zipfile
 from pathlib import Path
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.exceptions import NotFoundError
 from app.integrations.mineru import MinerUError
+from app.integrations.s3 import S3StorageError
 from app.knowledge.storage import KnowledgeStorage
-from app.models.knowledge import KnowledgeDocument, KnowledgeDocumentStatus
+from app.models.knowledge import KnowledgeDocumentStatus
 from app.repositories.knowledge import KnowledgeRepository
 from app.services.knowledge import KnowledgeIngestionService, KnowledgeProcessingError
-
-
-class FakeMinerU:
-    """MinerU double returning a pre-built result archive."""
-
-    def __init__(self, archive: bytes | None = None, error: Exception | None = None) -> None:
-        self.archive = archive
-        self.error = error
-        self.calls: list[tuple[str, bytes]] = []
-
-    async def parse_document(self, filename: str, content: bytes) -> bytes:
-        self.calls.append((filename, content))
-        if self.error is not None:
-            raise self.error
-        assert self.archive is not None
-        return self.archive
-
-
-class FakeS3:
-    """In-memory object storage double for ingestion tests."""
-
-    def __init__(self) -> None:
-        self.objects: dict[str, bytes] = {}
-
-    def put_object(self, key: str, body: bytes, content_type: str = "") -> None:
-        self.objects[key] = body
-
-    def get_object(self, key: str) -> bytes:
-        return self.objects[key]
-
-
-def make_archive() -> bytes:
-    structured = {
-        "pages": [
-            {
-                "page_idx": 0,
-                "blocks": [
-                    {"type": "title", "content": "Монтаж оборудования"},
-                    {
-                        "type": "text",
-                        "content": "Подключите датчик к разъёму и проверьте питание.",
-                    },
-                ],
-            }
-        ]
-    }
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w") as archive:
-        archive.writestr(
-            "structured_content.json",
-            json.dumps(structured, ensure_ascii=False),
-        )
-        archive.writestr("markdown.md", "# Монтаж\n\nТекст")
-    return buffer.getvalue()
-
-
-async def create_source_document(
-    session: AsyncSession,
-    storage: KnowledgeStorage,
-    filename: str = "manual.txt",
-) -> KnowledgeDocument:
-    content = b"source document"
-    source_path = storage.save_source("acme", filename, content)
-    document = KnowledgeDocument(
-        enterprise_id="acme",
-        title=Path(filename).stem,
-        source_filename=filename,
-        source_path=source_path,
-        content_hash=f"hash-{filename}-{id(content)}",
-        status=KnowledgeDocumentStatus.UPLOADED.value,
-    )
-    session.add(document)
-    await session.commit()
-    await session.refresh(document)
-    return document
+from tests.support import FakeMinerU, FakeS3, create_source_document, make_archive
 
 
 def build_service(
@@ -218,3 +143,96 @@ async def test_process_failure_marks_document_failed(
         assert document.error_message == "MinerU is unavailable"
         assert document.chunk_count == 0
         assert not (storage.processed_dir_for(document.id)).exists()
+
+
+async def test_process_document_rejects_missing_document(
+    session_factory: async_sessionmaker[AsyncSession],
+    tmp_path: Path,
+) -> None:
+    # Arrange
+    storage = KnowledgeStorage(tmp_path / "knowledge")
+    storage.ensure_layout()
+    async with session_factory() as session:
+        service = build_service(session, storage, FakeMinerU(archive=make_archive()))
+
+        # Act
+        with pytest.raises(NotFoundError, match="id=999"):
+            await service.process_document("acme", 999)
+
+    # Assert
+    # A stale background task must not crash on a deleted document.
+
+
+async def test_process_document_skips_already_processed_document(
+    session_factory: async_sessionmaker[AsyncSession],
+    tmp_path: Path,
+) -> None:
+    # Arrange
+    storage = KnowledgeStorage(tmp_path / "knowledge")
+    storage.ensure_layout()
+    async with session_factory() as session:
+        document = await create_source_document(session, storage, "done.txt")
+        document.status = KnowledgeDocumentStatus.PROCESSED.value
+        await session.commit()
+        mineru = FakeMinerU(archive=make_archive())
+        service = build_service(session, storage, mineru)
+
+        # Act
+        processed = await service.process_document("acme", document.id)
+
+    # Assert
+    assert processed.status == KnowledgeDocumentStatus.PROCESSED.value
+    assert mineru.calls == []
+
+
+async def test_process_document_ignores_s3_archive_failure(
+    session_factory: async_sessionmaker[AsyncSession],
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # Arrange
+    storage = KnowledgeStorage(tmp_path / "knowledge")
+    storage.ensure_layout()
+    async with session_factory() as session:
+        document = await create_source_document(session, storage, "mirror-fail.txt")
+        service = build_service(
+            session,
+            storage,
+            FakeMinerU(archive=make_archive()),
+            s3=FailingPutS3(),
+        )
+
+        # Act
+        processed = await service.process_document("acme", document.id)
+
+    # Assert
+    assert processed.status == KnowledgeDocumentStatus.PROCESSED.value
+    assert "Could not mirror processed archive" in caplog.text
+
+
+async def test_process_document_reports_generic_failure_message(
+    session_factory: async_sessionmaker[AsyncSession],
+    tmp_path: Path,
+) -> None:
+    # Arrange
+    storage = KnowledgeStorage(tmp_path / "knowledge")
+    storage.ensure_layout()
+    async with session_factory() as session:
+        document = await create_source_document(session, storage, "invalid.txt")
+        service = build_service(session, storage, FakeMinerU(archive=b"not a zip archive"))
+
+        # Act
+        with pytest.raises(KnowledgeProcessingError, match="Не удалось обработать документ"):
+            await service.process_document("acme", document.id)
+
+        # Assert
+        await session.refresh(document)
+        assert document.status == KnowledgeDocumentStatus.FAILED.value
+        assert document.error_message == "Не удалось обработать документ"
+
+
+class FailingPutS3(FakeS3):
+    """Object storage double whose archive uploads fail."""
+
+    def put_object(self, key: str, body: bytes, content_type: str = "") -> None:
+        raise S3StorageError("storage is down")
