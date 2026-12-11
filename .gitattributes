@@ -1,1 +1,12 @@
-﻿frontend/** text eol=lf
+frontend/** text eol=lf
+frontend/**/*.png binary
+frontend/**/*.ico binary
+frontend/**/*.jpg binary
+frontend/**/*.jpeg binary
+frontend/**/*.webp binary
+frontend/**/*.avif binary
+frontend/**/*.gif binary
+frontend/**/*.woff binary
+frontend/**/*.woff2 binary
+frontend/**/*.ttf binary
+frontend/**/*.otf binary
