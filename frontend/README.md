@@ -6,15 +6,15 @@
 
 ## Стек
 
-| Технология | Версия | Роль |
-|---|---|---|
-| Next.js (App Router, Turbopack) | 16.5.1 | каркас, маршрутизация, SSR |
-| React | 19.3.1 | UI |
-| TypeScript | 5.9 | строгая типизация |
-| TailwindCSS | 4.3.5 | утилиты и токены дизайна (CSS-конфиг, без `tailwind.config`) |
-| HeroUI (бывший NextUI) | 3.2.9 | Button, Select, Drawer, Modal, AlertDialog, Slider, Switch, ProgressBar, Toast, Tooltip, ScrollShadow |
-| lucide-react | 1.90.0 | иконки |
-| react-markdown + remark-gfm | 10 / 4 | рендер ответов |
+| Технология                      | Версия | Роль                                                                                                  |
+| ------------------------------- | ------ | ----------------------------------------------------------------------------------------------------- |
+| Next.js (App Router, Turbopack) | 16.5.1 | каркас, маршрутизация, SSR                                                                            |
+| React                           | 19.3.1 | UI                                                                                                    |
+| TypeScript                      | 5.9    | строгая типизация                                                                                     |
+| TailwindCSS                     | 4.3.5  | утилиты и токены дизайна (CSS-конфиг, без `tailwind.config`)                                          |
+| HeroUI (бывший NextUI)          | 3.2.9  | Button, Select, Drawer, Modal, AlertDialog, Slider, Switch, ProgressBar, Toast, Tooltip, ScrollShadow |
+| lucide-react                    | 1.90.0 | иконки                                                                                                |
+| react-markdown + remark-gfm     | 10 / 4 | рендер ответов                                                                                        |
 
 ## Запуск
 
@@ -26,14 +26,39 @@ npm run typecheck  # проверка типов
 npm run build      # production-сборка
 ```
 
+## Качество кода
+
+Строгая проверка: `tsc` с `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` и другими жёсткими флагами, ESLint 10 (Next core-web-vitals + typescript-eslint + правила React Compiler), Prettier 3 с сортировкой Tailwind-классов. Один вход для всего:
+
+```powershell
+npm run check         # typecheck + lint + format:check
+npm run lint:fix      # автоисправления ESLint
+npm run format        # Prettier
+```
+
+CI (`.github/workflows/frontend.yml`) прогоняет typecheck, lint, format:check и build на каждый push/PR. Детали политики, найденные проблемы и конвенции — в [`notes/09-quality.md`](notes/09-quality.md).
+
+## Docker
+
+Две вариации в одном мультистейдж-`Dockerfile` (последняя стадия — production) и `docker-compose.yml` с профилями:
+
+```powershell
+docker build --target prod -t rag-frontend:prod .
+docker build --target dev -t rag-frontend:dev .
+docker compose --profile dev up --build      # hot reload, http://localhost:3000
+docker compose --profile prod up --build     # production-образ
+```
+
+`prod`: `node:22-alpine`, standalone-сборка, non-root пользователь, healthcheck. `dev`: bind mount и polling для hot reload на Windows. Подробности и чек-лист — [`notes/11-docker.md`](notes/11-docker.md). Docker на машине не установлен, поэтому образы не собирались; `next build` с `output: "standalone"` проверен локально.
+
 ## Экраны
 
-| Маршрут | Экран | Что умеет |
-|---|---|---|
-| `/` | Чат | вопрос на русском, стрим фаз `поиск → переранжирование → генерация`, Stop/Esc, Retry, копирование, оценка ответа, панель источников, честный отказ «нет ответа» |
-| `/sources` | База знаний | загрузка drag&drop, очередь индексации с прогрессом, поиск и фильтры, переиндексация, удаление с подтверждением |
-| `/sources/[id]` | Документ | метаданные, фрагменты с поиском, подсветка цитируемого чанка по `?chunk=`, повтор ошибки |
-| `/settings` | Настройки | пресеты, top-K, порог, rerank, chunk size/overlap, модель, temperature, max tokens, системный промпт, опасная зона |
+| Маршрут         | Экран       | Что умеет                                                                                                                                                       |
+| --------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`             | Чат         | вопрос на русском, стрим фаз `поиск → переранжирование → генерация`, Stop/Esc, Retry, копирование, оценка ответа, панель источников, честный отказ «нет ответа» |
+| `/sources`      | База знаний | загрузка drag&drop, очередь индексации с прогрессом, поиск и фильтры, переиндексация, удаление с подтверждением                                                 |
+| `/sources/[id]` | Документ    | метаданные, фрагменты с поиском, подсветка цитируемого чанка по `?chunk=`, повтор ошибки                                                                        |
+| `/settings`     | Настройки   | пресеты, top-K, порог, rerank, chunk size/overlap, модель, temperature, max tokens, системный промпт, опасная зона                                              |
 
 Область данных переключается в шапке: **Группа компаний** (поиск по всем предприятиям) или конкретное предприятие (только его документы). Предприятие указывается у каждого документа и в каждой цитате.
 
@@ -101,4 +126,4 @@ lib/
 
 Вся аналитика — в [`notes/`](notes/): базовый функционал RAG, разбор 12 продуктов, UX-паттерны и информационная архитектура, стек и грабли HeroUI v3, справочник API компонентов, итоговый план [`notes/PLAN.md`](notes/PLAN.md) и контракт бэкенда.
 
-Текущий статус по полному ТЗ хакатона — в [`notes/08-compliance.md`](notes/08-compliance.md): что сделано (✅), что частично (🟡), какие разрывы остались и план этапов 1–5. Коротко: интерфейс и UX закрыты полностью; следующий шаг — бэкенд с парсингом документов, гибридным поиском и вызовом языковой модели, затем подключение через `lib/api.ts`.
+Статус по ТЗ — в [`notes/08-compliance.md`](notes/08-compliance.md): фронтенд-периметр, что закрыто, что ждёт бэкенд и что можно доделать до него. Строгие проверки кода — [`notes/09-quality.md`](notes/09-quality.md), порядок merge с backend — [`notes/10-merge.md`](notes/10-merge.md), контейнеры — [`notes/11-docker.md`](notes/11-docker.md).
