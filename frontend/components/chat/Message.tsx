@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, FileUp, Settings2, Sparkles } from "lucide-react";
+import { AlertTriangle, FileUp, Settings2 } from "lucide-react";
 import { Button } from "@heroui/react";
+import { Mark } from "@/components/brand/Mark";
 import type { Feedback, Message as ChatMessage } from "@/lib/types";
 import { Answer } from "./Answer";
 import { MessageActions } from "./MessageActions";
@@ -14,21 +15,11 @@ type Props = {
   onRetry: (id: string) => void;
 };
 
-function Dots() {
-  return (
-    <div className="flex flex-col gap-1.5" aria-hidden>
-      <div className="h-3 w-2/3 animate-pulse rounded bg-subtle" />
-      <div className="h-3 w-5/6 animate-pulse rounded bg-subtle" />
-      <div className="h-3 w-1/2 animate-pulse rounded bg-subtle" />
-    </div>
-  );
-}
-
 export function Message({ message, onRate, onRetry }: Props) {
   if (message.role === "user") {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[85%] rounded-2xl rounded-br-md bg-accent px-4 py-2 text-[15px] leading-relaxed text-accent-foreground">
+        <div className="max-w-[85%] rounded-xl rounded-br-md bg-layer-2 px-4 py-2 text-[15px] leading-relaxed">
           {message.text}
         </div>
       </div>
@@ -39,9 +30,7 @@ export function Message({ message, onRate, onRetry }: Props) {
 
   return (
     <article className="flex animate-rise gap-3">
-      <div className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-soft-foreground">
-        <Sparkles className="size-3.5" />
-      </div>
+      <Mark className="mt-1 size-4 shrink-0 text-accent" />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
           <span className="font-medium text-ink">Ассистент</span>
@@ -51,16 +40,14 @@ export function Message({ message, onRate, onRetry }: Props) {
           {message.status === "abstained" ? <span className="text-warning">нет ответа в документах</span> : null}
         </div>
 
-        <div className="mt-1.5">
-          {message.text ? (
+        {message.text ? (
+          <div className="mt-1.5">
             <Answer text={message.text} cites={message.cites} streaming={streaming} />
-          ) : streaming ? (
-            <Dots />
-          ) : null}
-        </div>
+          </div>
+        ) : null}
 
         {message.status === "abstained" ? (
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="mt-3 flex flex-wrap gap-2">
             <Link href="/sources">
               <Button size="sm" variant="secondary">
                 <FileUp className="size-3.5" />
@@ -77,9 +64,9 @@ export function Message({ message, onRate, onRetry }: Props) {
         ) : null}
 
         {message.status === "error" ? (
-          <div className="mt-2 flex items-center gap-2 rounded-lg border border-danger/40 bg-danger-soft px-3 py-2 text-[12px] text-danger-soft-foreground">
-            <AlertTriangle className="size-3.5 shrink-0" />
-            Модель не ответила. Попробуйте повторить запрос.
+          <div className="mt-3 flex items-center gap-2 rounded-lg border border-danger/30 bg-danger-soft/40 px-3 py-2 text-[12px]">
+            <AlertTriangle className="size-3.5 shrink-0 text-danger" />
+            <span>Модель не ответила. Попробуйте ещё раз.</span>
             <Button size="sm" variant="tertiary" className="ml-auto" onPress={() => onRetry(message.id)}>
               Повторить
             </Button>
