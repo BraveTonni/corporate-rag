@@ -1,0 +1,18 @@
+{
+  "_comment": "Optional seed mapping: filename -> enterprise for the demo corpus. Replace the placeholder entries with real document names locally; this committed template intentionally contains none.",
+  "generated_at": "1970-01-01T00:00:00",
+  "enterprises": {
+    "team": {
+      "title": "Team",
+      "files": []
+    },
+    "partner-a": {
+      "title": "Partner A",
+      "files": ["example-partner-a-manual.pdf"]
+    },
+    "partner-b": {
+      "title": "Partner B",
+      "files": ["example-partner-b-guide.pdf"]
+    }
+  }
+}
