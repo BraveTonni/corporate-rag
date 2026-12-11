@@ -1,0 +1,373 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Corporate RAG API",
+    "description": "Контракт-скелет API базы знаний и ответов по документам предприятий. Заменяется реальной спецификацией бэкенда без изменения фронтенда.",
+    "version": "0.1.0"
+  },
+  "servers": [{ "url": "http://localhost:8000" }],
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "health",
+        "summary": "Проверка доступности сервиса",
+        "responses": {
+          "200": {
+            "description": "Сервис доступен",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Health" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/enterprises/{enterprise_id}/knowledge/documents": {
+      "parameters": [{ "$ref": "#/components/parameters/EnterpriseId" }],
+      "get": {
+        "operationId": "listDocuments",
+        "summary": "Документы предприятия",
+        "parameters": [
+          { "name": "offset", "in": "query", "schema": { "type": "integer", "minimum": 0, "default": 0 } },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 50 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Список документов",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DocumentList" }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": { "$ref": "#/components/responses/Validation" }
+        }
+      },
+      "post": {
+        "operationId": "uploadDocument",
+        "summary": "Загрузка документа",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": {
+                  "file": { "type": "string", "format": "binary" },
+                  "title": { "type": "string", "maxLength": 512 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Документ создан",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Document" }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": { "$ref": "#/components/responses/Validation" }
+        }
+      }
+    },
+    "/api/v1/enterprises/{enterprise_id}/knowledge/documents/{document_id}": {
+      "parameters": [
+        { "$ref": "#/components/parameters/EnterpriseId" },
+        { "$ref": "#/components/parameters/DocumentId" }
+      ],
+      "get": {
+        "operationId": "getDocument",
+        "summary": "Документ по идентификатору",
+        "responses": {
+          "200": {
+            "description": "Документ",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Document" }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "delete": {
+        "operationId": "deleteDocument",
+        "summary": "Удалить документ",
+        "responses": {
+          "200": {
+            "description": "Документ удалён",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Deleted" }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/v1/enterprises/{enterprise_id}/knowledge/documents/{document_id}/process": {
+      "parameters": [
+        { "$ref": "#/components/parameters/EnterpriseId" },
+        { "$ref": "#/components/parameters/DocumentId" }
+      ],
+      "post": {
+        "operationId": "processDocument",
+        "summary": "Поставить документ в обработку",
+        "responses": {
+          "202": {
+            "description": "Обработка запущена",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Document" }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/v1/enterprises/{enterprise_id}/knowledge/search": {
+      "parameters": [{ "$ref": "#/components/parameters/EnterpriseId" }],
+      "post": {
+        "operationId": "searchKnowledge",
+        "summary": "Поиск фрагментов по документам",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SearchRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Результаты поиска",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SearchResponse" }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": { "$ref": "#/components/responses/Validation" }
+        }
+      }
+    },
+    "/api/v1/enterprises/{enterprise_id}/knowledge/ask": {
+      "parameters": [{ "$ref": "#/components/parameters/EnterpriseId" }],
+      "post": {
+        "operationId": "askKnowledge",
+        "summary": "Ответ по документам с цитатами",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AskRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ответ ассистента",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AskResponse" }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": { "$ref": "#/components/responses/Validation" },
+          "502": { "$ref": "#/components/responses/Upstream" },
+          "504": { "$ref": "#/components/responses/Upstream" }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "EnterpriseId": {
+        "name": "enterprise_id",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]*$" }
+      },
+      "DocumentId": {
+        "name": "document_id",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "responses": {
+      "NotFound": {
+        "description": "Ресурс не найден",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
+      },
+      "Validation": {
+        "description": "Ошибка валидации",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
+      },
+      "Upstream": {
+        "description": "Ошибка модели",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Health": {
+        "type": "object",
+        "required": ["status"],
+        "properties": { "status": { "type": "string" } }
+      },
+      "DocumentStatus": {
+        "type": "string",
+        "enum": ["uploaded", "processing", "processed", "failed"]
+      },
+      "Document": {
+        "type": "object",
+        "required": [
+          "id",
+          "enterprise_id",
+          "title",
+          "source_filename",
+          "status",
+          "chunk_count",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": { "type": "integer" },
+          "enterprise_id": { "type": "string" },
+          "title": { "type": "string" },
+          "source_filename": { "type": "string" },
+          "status": { "$ref": "#/components/schemas/DocumentStatus" },
+          "chunk_count": { "type": "integer", "minimum": 0 },
+          "error_message": { "type": ["string", "null"] },
+          "created_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "DocumentList": {
+        "type": "object",
+        "required": ["items", "total"],
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/Document" } },
+          "total": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "Deleted": {
+        "type": "object",
+        "required": ["deleted"],
+        "properties": { "deleted": { "type": "boolean" } }
+      },
+      "SearchRequest": {
+        "type": "object",
+        "required": ["query"],
+        "properties": {
+          "query": { "type": "string", "minLength": 1 },
+          "top_k": { "type": "integer", "minimum": 1, "maximum": 20, "default": 5 },
+          "document_ids": { "type": "array", "items": { "type": "integer" } }
+        }
+      },
+      "SearchResult": {
+        "type": "object",
+        "required": ["document_id", "document_title", "chunk_index", "score", "content"],
+        "properties": {
+          "document_id": { "type": "integer" },
+          "document_title": { "type": "string" },
+          "chunk_id": { "type": ["string", "null"] },
+          "chunk_index": { "type": "integer", "minimum": 0 },
+          "page": { "type": ["integer", "null"] },
+          "section": { "type": ["string", "null"] },
+          "score": { "type": "number", "description": "Сырой BM25, не нормализован" },
+          "content": { "type": "string" }
+        }
+      },
+      "SearchResponse": {
+        "type": "object",
+        "required": ["enterprise_id", "query", "total", "documents_used", "results"],
+        "properties": {
+          "enterprise_id": { "type": "string" },
+          "query": { "type": "string" },
+          "total": { "type": "integer", "minimum": 0 },
+          "documents_used": { "type": "integer", "minimum": 0 },
+          "results": { "type": "array", "items": { "$ref": "#/components/schemas/SearchResult" } }
+        }
+      },
+      "AskRequest": {
+        "type": "object",
+        "required": ["question"],
+        "properties": {
+          "question": { "type": "string", "minLength": 1 },
+          "top_k": { "type": "integer", "minimum": 1, "maximum": 20 },
+          "document_ids": { "type": "array", "items": { "type": "integer" } }
+        }
+      },
+      "AskSource": {
+        "type": "object",
+        "required": ["document_id", "document_title", "chunk_index", "score", "excerpt"],
+        "properties": {
+          "document_id": { "type": "integer" },
+          "document_title": { "type": "string" },
+          "chunk_index": { "type": "integer", "minimum": 0 },
+          "page": { "type": ["integer", "null"] },
+          "score": { "type": "number" },
+          "excerpt": { "type": "string" }
+        }
+      },
+      "AskResponse": {
+        "type": "object",
+        "required": [
+          "enterprise_id",
+          "question",
+          "answer",
+          "insufficient",
+          "documents_used",
+          "retrieved_chunks",
+          "sources"
+        ],
+        "properties": {
+          "enterprise_id": { "type": "string" },
+          "question": { "type": "string" },
+          "answer": { "type": "string" },
+          "insufficient": { "type": "boolean" },
+          "model": { "type": ["string", "null"] },
+          "documents_used": { "type": "integer", "minimum": 0 },
+          "retrieved_chunks": { "type": "integer", "minimum": 0 },
+          "sources": { "type": "array", "items": { "$ref": "#/components/schemas/AskSource" } }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": ["detail"],
+        "properties": {
+          "detail": { "type": "string" },
+          "code": { "type": ["string", "null"] }
+        }
+      }
+    }
+  }
+}

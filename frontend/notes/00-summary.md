@@ -74,4 +74,5 @@ RAG — конвейер, а не модель: корпус документо�
 | [10-merge.md](10-merge.md) | состояние ветки, порядок merge с backend, риски, откат |
 | [11-docker.md](11-docker.md) | Docker-образы production и development, compose, команды запуска |
 | [12-backend-integration.md](12-backend-integration.md) | фактический API бэкенда, маппинг полей, разрывы (группа, стриминг, chunks) и план интеграции |
+| [14-api-client.md](14-api-client.md) | генерация API-клиента через Hey API: конфиг, рантайм, адаптер, маппинг и разрывы |
 | [PLAN.md](PLAN.md) | план реализации: экраны, данные, файлы, этапы, приёмка |

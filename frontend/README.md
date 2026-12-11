@@ -15,6 +15,7 @@
 | HeroUI (бывший NextUI)          | 3.2.9  | Button, Select, Drawer, Modal, AlertDialog, Slider, Switch, ProgressBar, Toast, Tooltip, ScrollShadow |
 | lucide-react                    | 1.90.0 | иконки                                                                                                |
 | react-markdown + remark-gfm     | 10 / 4 | рендер ответов                                                                                        |
+| @hey-api/openapi-ts             | 0.99.0 | генерация типизированного API-клиента из OpenAPI (dev)                                                |
 
 ## Запуск
 
@@ -117,13 +118,23 @@ lib/
 
 ## Подключение бэкенда
 
-1. Реализовать эндпоинты по контракту [`notes/06-backend-contract.md`](notes/06-backend-contract.md).
-2. Заменить тела функций в [`lib/api.ts`](lib/api.ts) на `fetch`/`EventSource`-совместимый клиент; сигнатуры сохранить.
-3. Убрать `lib/seed.ts` из `restore()`/`initialState` и загружать документы с сервера.
-4. Настроить `NEXT_PUBLIC_API_URL`, отключить persist в `lib/store.tsx`.
-5. В `lib/stages.ts` заменить имитацию на чтение `ReadableStream` из `POST /api/chat`.
+API-клиент генерируется из OpenAPI через **Hey API** (`@hey-api/openapi-ts`). Спецификация-скелет лежит в [`openapi/openapi.json`](openapi/openapi.json), конфиг — [`openapi-ts.config.ts`](openapi-ts.config.ts), результат — `lib/sdk/generated` (не редактируется вручную).
 
-Бэкенд уже реализован (FastAPI, MinerU, BM25, DeepSeek). Фактический API, маппинг полей и разрывы, которые нужно закрыть вдвоём (групповой режим, SSE-стриминг, справочник предприятий, chunks-endpoint), — в [`notes/12-backend-integration.md`](notes/12-backend-integration.md). Пока по умолчанию работает мок-режим, переключение — через адаптер `lib/api.ts`.
+```powershell
+npm run api:generate   # из openapi/openapi.json
+npm run api:check      # dry-run проверки спецификации
+npm run api:smoke      # проверка генератора на внешней petstore-спецификации
+$env:OPENAPI_INPUT = "http://<backend>:8000/openapi.json"; npm run api:generate
+```
+
+Рантайм-конфиг (`lib/sdk/runtime.ts`) берёт `NEXT_PUBLIC_API_URL`, адаптер [`lib/backend.ts`](lib/backend.ts) маппит DTO в доменные типы `lib/types.ts`. Пока приложение работает на мок-движке (`NEXT_PUBLIC_API_MODE=mock`); переключение и разрывы (группа, SSE, chunks) — в [`notes/14-api-client.md`](notes/14-api-client.md).
+
+1. Реализовать/получить реальную спецификацию, выполнить `npm run api:generate`, поправить `lib/sdk/mapping.ts`.
+2. В `lib/api.ts` выбрать реализацию по `NEXT_PUBLIC_API_MODE`: `backend.ask`, загрузка + polling, ошибки адаптера; сигнатуры фасада сохранить.
+3. Настроить CORS на бэкенде (`CORS_ORIGINS` должен включать `http://localhost:3000`).
+4. Для чата использовать `lib/stages.ts` до появления SSE; при `insufficient` — существующий отказ.
+
+Бэкенд уже реализован (FastAPI, MinerU, BM25, DeepSeek). Фактический API, маппинг полей и разрывы, которые нужно закрыть вдвоём (групповой режим, SSE-стриминг, справочник предприятий, chunks-endpoint), — в [`notes/12-backend-integration.md`](notes/12-backend-integration.md).
 
 ## Анализ и план
 

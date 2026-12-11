@@ -36,3 +36,7 @@ export const ENTERPRISES = [
 ];
 
 export const KINDS = ["pdf", "docx", "md", "txt"] as const;
+
+export const API_URL = process.env["NEXT_PUBLIC_API_URL"] ?? "http://localhost:8000";
+
+export const API_MODE = process.env["NEXT_PUBLIC_API_MODE"] === "backend" ? "backend" : "mock";
