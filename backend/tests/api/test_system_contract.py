@@ -20,6 +20,9 @@ async def test_health_response_contract(client: AsyncClient) -> None:
         "version": settings.app_version,
         "llm_configured": bool(settings.llm_base_url and settings.llm_model),
         "mineru_configured": bool(settings.mineru_api_url),
+        "vector_search_configured": True,
+        "embeddings_provider": settings.embeddings_provider,
+        "reranker": settings.rag_reranker,
         "max_upload_bytes": settings.knowledge_max_upload_bytes,
         "supported_extensions": sorted(ALLOWED_EXTENSIONS),
     }

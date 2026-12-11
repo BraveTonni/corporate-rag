@@ -98,6 +98,18 @@ backend module standalone, set all variables yourself.
 | `RAG_TOP_K` | `8` | 1 … 30 | chunks in the context by default |
 | `RAG_MAX_CHUNKS_PER_DOCUMENT` | `3` | 1 … 10 | limit of chunks of one document |
 | `RAG_MIN_SCORE` | `0.01` | ≥ 0 | minimum BM25 score |
+| `VECTOR_SEARCH_ENABLED` | `true` | bool | hybrid retrieval stage toggle |
+| `QDRANT_URL` | `http://localhost:6333` | string/empty | Qdrant HTTP endpoint |
+| `QDRANT_API_KEY` | `None` | string/empty | sent as the `api-key` header |
+| `QDRANT_COLLECTION` | `knowledge_chunks` | string | collection with chunk vectors |
+| `EMBEDDINGS_PROVIDER` | `auto` | auto/api/local/off | embedding backend; `api` requires base URL + model |
+| `EMBEDDINGS_BASE_URL` | `None` | string/empty | OpenAI-compatible embeddings endpoint |
+| `EMBEDDINGS_API_KEY` | `None` | string/empty | embeddings provider key |
+| `EMBEDDINGS_MODEL` | `None` | string/empty | embeddings model name |
+| `EMBEDDINGS_DIM` | `384` | 64 … 4096 | local hashing embedder dimensionality |
+| `EMBEDDINGS_TIMEOUT_SECONDS` | `30` | > 0 | embeddings request timeout |
+| `RAG_RERANKER` | `heuristic` | none/heuristic/llm | reranker of the fused candidate pool |
+| `RAG_RERANK_CANDIDATES` | `20` | 1 … 100 | pool size passed to the reranker |
 | `LLM_BASE_URL` | `None` | string/empty | OpenAI-compatible base URL |
 | `LLM_API_KEY` | `None` | string/empty | provider key |
 | `LLM_MODEL` | `None` | string/empty | model name |

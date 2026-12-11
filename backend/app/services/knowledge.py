@@ -16,7 +16,9 @@ from app.core.exceptions import (
     UpstreamServiceError,
 )
 from app.core.scope import is_group_scope
+from app.integrations.embeddings import EmbeddingError
 from app.integrations.mineru import MinerUClient, MinerUError
+from app.integrations.qdrant import QdrantError
 from app.integrations.s3 import S3ObjectStorage, S3StorageError
 from app.knowledge.chunking import chunk_blocks
 from app.knowledge.parser import (
@@ -32,12 +34,26 @@ from app.models.knowledge import (
     KnowledgeDocumentStatus,
 )
 from app.repositories.knowledge import EnterpriseAggregate, KnowledgeCounters, KnowledgeRepository
+from app.services.vector_index import VectorIndexService
 
 logger = logging.getLogger(__name__)
 
 
 class KnowledgeProcessingError(Exception):
     """Raised when a document could not be prepared for retrieval."""
+
+
+async def index_chunks_safely(
+    vector_index: VectorIndexService | None,
+    chunks: Sequence[KnowledgeChunk],
+) -> None:
+    """Best-effort vector indexing; ingestion must not fail on index errors."""
+    if vector_index is None:
+        return
+    try:
+        await vector_index.index_chunks(chunks)
+    except (EmbeddingError, QdrantError) as exc:
+        logger.warning("Vector indexing failed: %s", exc)
 
 
 class KnowledgeDocumentService:
@@ -49,6 +65,7 @@ class KnowledgeDocumentService:
         session: AsyncSession,
         storage: KnowledgeStorage,
         s3: S3ObjectStorage | None = None,
+        vector_index: VectorIndexService | None = None,
         chunk_size: int = 1200,
         chunk_overlap: int = 200,
     ) -> None:
@@ -56,8 +73,21 @@ class KnowledgeDocumentService:
         self._session = session
         self._storage = storage
         self._s3 = s3
+        self._vector_index = vector_index
         self._chunk_size = chunk_size
         self._chunk_overlap = chunk_overlap
+
+    async def rebuild_vector_index(self, enterprise_id: str) -> tuple[int, str]:
+        """Re-embed every chunk of the scope into the vector index."""
+        if self._vector_index is None:
+            raise ConflictError("Vector search is disabled by configuration")
+        scope = None if is_group_scope(enterprise_id) else enterprise_id
+        chunks = await self._repository.list_chunks(scope)
+        try:
+            indexed = await self._vector_index.index_chunks(chunks)
+        except (EmbeddingError, QdrantError) as exc:
+            raise UpstreamServiceError(f"Vector index rebuild failed: {exc}") from exc
+        return indexed, self._vector_index.collection
 
     async def create_from_upload(
         self,
@@ -257,20 +287,18 @@ class KnowledgeDocumentService:
                 processed_path=processed_dir.relative_to(self._storage.base_dir).as_posix(),
             )
             await self._repository.add_document(document)
-            await self._repository.replace_chunks(
-                document,
-                [
-                    KnowledgeChunk(
-                        enterprise_id=enterprise_id,
-                        document_id=document.id,
-                        chunk_index=index,
-                        page=chunk.page,
-                        section=chunk.section,
-                        content=chunk.content,
-                    )
-                    for index, chunk in enumerate(chunks)
-                ],
-            )
+            document_chunks = [
+                KnowledgeChunk(
+                    enterprise_id=enterprise_id,
+                    document_id=document.id,
+                    chunk_index=index,
+                    page=chunk.page,
+                    section=chunk.section,
+                    content=chunk.content,
+                )
+                for index, chunk in enumerate(chunks)
+            ]
+            await self._repository.replace_chunks(document, document_chunks)
             try:
                 await self._session.commit()
             except Exception:
@@ -278,6 +306,7 @@ class KnowledgeDocumentService:
                 skipped += 1
                 continue
             await self._session.refresh(document)
+            await index_chunks_safely(self._vector_index, document_chunks)
             created.append(document)
 
         return created, skipped
@@ -337,6 +366,11 @@ class KnowledgeDocumentService:
                 logger.warning(
                     "Could not delete object storage artifacts for document %s", document_id
                 )
+        if self._vector_index is not None:
+            try:
+                await self._vector_index.delete_document(document_id)
+            except (EmbeddingError, QdrantError) as exc:
+                logger.warning("Could not delete vectors for document %s: %s", document_id, exc)
 
 
 def _content_type(filename: str) -> str:
@@ -356,6 +390,7 @@ class KnowledgeIngestionService:
         chunk_size: int = 1200,
         chunk_overlap: int = 200,
         s3: S3ObjectStorage | None = None,
+        vector_index: VectorIndexService | None = None,
     ) -> None:
         self._repository = repository
         self._session = session
@@ -364,6 +399,7 @@ class KnowledgeIngestionService:
         self._chunk_size = chunk_size
         self._chunk_overlap = chunk_overlap
         self._s3 = s3
+        self._vector_index = vector_index
 
     async def process_document(
         self,
@@ -435,7 +471,7 @@ class KnowledgeIngestionService:
 
             await self._repository.replace_chunks(
                 document,
-                [
+                document_chunks := [
                     KnowledgeChunk(
                         enterprise_id=owner_id,
                         document_id=document.id,
@@ -457,6 +493,7 @@ class KnowledgeIngestionService:
             document.error_message = None
             await self._session.commit()
             await self._session.refresh(document)
+            await index_chunks_safely(self._vector_index, document_chunks)
             if self._s3 is not None and archive is not None:
                 try:
                     await asyncio.to_thread(

@@ -41,7 +41,7 @@ async def test_build_rag_service_uses_settings(
     # Assert
     assert service._retrieval._top_k == 3
     assert service._retrieval._max_chunks_per_document == 2
-    assert service._retrieval._min_score == 0.5
+    assert service._retrieval._lexical._min_score == 0.5
     assert service._model == "test-model"
 
 

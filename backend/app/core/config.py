@@ -74,6 +74,26 @@ class Settings(BaseSettings):
     rag_top_k: int = Field(default=8, ge=1, le=30)
     rag_max_chunks_per_document: int = Field(default=3, ge=1, le=10)
     rag_min_score: float = Field(default=0.01, ge=0.0)
+
+    # Hybrid vector search: query and chunk embeddings stored in Qdrant.
+    vector_search_enabled: bool = True
+    qdrant_url: str | None = "http://localhost:6333"
+    qdrant_api_key: str | None = None
+    qdrant_collection: str = "knowledge_chunks"
+
+    # Embedding backend for the semantic stage: "api" uses an
+    # OpenAI-compatible endpoint, "local" a deterministic hashing embedder,
+    # "auto" prefers the API and falls back to local, "off" disables it.
+    embeddings_provider: Literal["auto", "api", "local", "off"] = "auto"
+    embeddings_base_url: str | None = None
+    embeddings_api_key: str | None = None
+    embeddings_model: str | None = None
+    embeddings_dim: int = Field(default=384, ge=64, le=4096)
+    embeddings_timeout_seconds: float = Field(default=30.0, gt=0)
+
+    # Reranking of the fused hybrid candidate pool.
+    rag_reranker: Literal["none", "heuristic", "llm"] = "heuristic"
+    rag_rerank_candidates: int = Field(default=20, ge=1, le=100)
     llm_base_url: str | None = None
     llm_api_key: str | None = None
     llm_model: str | None = None
@@ -98,6 +118,11 @@ class Settings(BaseSettings):
         "llm_api_key",
         "llm_model",
         "api_key",
+        "qdrant_url",
+        "qdrant_api_key",
+        "embeddings_base_url",
+        "embeddings_api_key",
+        "embeddings_model",
         mode="before",
     )
     @classmethod
@@ -136,6 +161,13 @@ class Settings(BaseSettings):
             self.debug = False
         if self.app_env == "production" and not self.api_key:
             raise ValueError("API_KEY is required when APP_ENV is 'production'")
+        if self.embeddings_provider == "api" and not (
+            self.embeddings_base_url and self.embeddings_model
+        ):
+            raise ValueError(
+                "EMBEDDINGS_BASE_URL and EMBEDDINGS_MODEL are required "
+                "when EMBEDDINGS_PROVIDER is 'api'"
+            )
         return self
 
 

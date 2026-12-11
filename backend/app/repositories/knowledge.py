@@ -160,6 +160,16 @@ class KnowledgeRepository:
         chunks = (await self._session.scalars(statement)).all()
         return chunks, int(total or 0)
 
+    async def get_chunks_by_ids(
+        self,
+        chunk_ids: Sequence[int],
+    ) -> Sequence[KnowledgeChunk]:
+        """Return chunks by primary keys, preserving no particular order."""
+        if not chunk_ids:
+            return []
+        statement = select(KnowledgeChunk).where(KnowledgeChunk.id.in_(chunk_ids))
+        return (await self._session.scalars(statement)).all()
+
     async def replace_chunks(
         self,
         document: KnowledgeDocument,

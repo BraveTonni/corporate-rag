@@ -9,10 +9,13 @@ A corporate RAG platform for a group of companies: a FastAPI backend, PostgreSQL
 SeaweedFS (S3), Qdrant, MinerU and DeepSeek, plus a Next.js frontend
 ("RAG Studio"). The entire stack comes up with **one command** from the repo
 root. Documents are ingested via MinerU, chunked and indexed in PostgreSQL;
-questions are answered strictly from the retrieved context (lexical BM25 search
-with per-enterprise isolation) with `[n]` citations and an honest refusal when
-the knowledge base has no relevant material. A built-in batch evaluation module
-runs a question set against the system and exports results for the jury.
+questions are answered strictly from the retrieved context with `[n]` citations
+and an honest refusal when the knowledge base has no relevant material.
+Retrieval is **hybrid**: lexical BM25 fused with Qdrant vector search
+(Reciprocal Rank Fusion) and re-ranked (`none` / `heuristic` / `llm`) before
+the context is assembled, with per-enterprise isolation at every stage. A
+built-in batch evaluation module runs a question set against the system and
+exports results for the jury.
 
 ## Quick start
 
@@ -104,12 +107,13 @@ restore are described in
 | `api` | FastAPI: documents, search, `/ask` | 8000 | always |
 | `db` | PostgreSQL 17 | not published | always |
 | `seaweedfs` | S3-compatible storage for sources and archives | 8333 | always |
-| `qdrant` | vector DB, reserved for future dense search | 6333, 6334 | always |
+| `qdrant` | vector DB used by the hybrid (semantic) retrieval stage | 6333, 6334 | always |
 | `mineru` | MinerU 4.x + vLLM for PDF/DOCX parsing | 8001 | `mineru` (GPU required) |
 
 Without a profile, `web`, `api`, `db`, `seaweedfs` and `qdrant` start. The
-backend does not use Qdrant yet. Modular compose files and the `include` scheme
-are described in
+backend embeds chunks into Qdrant and queries it for nearest neighbours; if
+Qdrant is unavailable, retrieval degrades to BM25-only. Modular compose files
+and the `include` scheme are described in
 [docs/en/infrastructure/compose.md](docs/en/infrastructure/compose.md).
 
 ## Architecture
@@ -118,7 +122,8 @@ are described in
 | --- | --- |
 | Frontend | Next.js 16.5 (App Router), React 19.3, TypeScript 5.9, TailwindCSS 4.3, HeroUI 3.2, npm |
 | Backend | FastAPI, Python 3.12+ (CI — 3.13), async SQLAlchemy 2, Pydantic v2, uv |
-| Storage | PostgreSQL 17, SeaweedFS (S3), Qdrant (reserved) |
+| Retrieval | hybrid BM25 + Qdrant vectors with RRF fusion, reranker (`none`/`heuristic`/`llm`) |
+| Storage | PostgreSQL 17, SeaweedFS (S3), Qdrant |
 | Document processing | MinerU 4.4.x (HTTP API, `mineru` profile, GPU) |
 | LLM | DeepSeek (`https://api.deepseek.com/v1`, OpenAI-compatible) |
 | Orchestration | Docker Compose: root `compose.yaml` assembles modules via `include` |

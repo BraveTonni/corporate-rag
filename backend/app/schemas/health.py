@@ -13,5 +13,8 @@ class HealthResponse(BaseModel):
     version: str
     llm_configured: bool
     mineru_configured: bool
+    vector_search_configured: bool
+    embeddings_provider: str
+    reranker: str
     max_upload_bytes: int
     supported_extensions: list[str]

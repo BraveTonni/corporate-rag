@@ -94,6 +94,18 @@
 | `RAG_TOP_K` | `8` | 1 … 30 | фрагментов в контексте по умолчанию |
 | `RAG_MAX_CHUNKS_PER_DOCUMENT` | `3` | 1 … 10 | лимит фрагментов одного документа |
 | `RAG_MIN_SCORE` | `0.01` | ≥ 0 | минимальный BM25-score |
+| `VECTOR_SEARCH_ENABLED` | `true` | bool | переключатель гибридной retrieval-стадии |
+| `QDRANT_URL` | `http://localhost:6333` | строка/пусто | HTTP-эндпоинт Qdrant |
+| `QDRANT_API_KEY` | `None` | строка/пусто | передаётся заголовком `api-key` |
+| `QDRANT_COLLECTION` | `knowledge_chunks` | строка | коллекция с векторами чанков |
+| `EMBEDDINGS_PROVIDER` | `auto` | auto/api/local/off | бэкенд эмбеддингов; `api` требует base URL + модель |
+| `EMBEDDINGS_BASE_URL` | `None` | строка/пусто | OpenAI-совместимый embeddings-эндпоинт |
+| `EMBEDDINGS_API_KEY` | `None` | строка/пусто | ключ провайдера эмбеддингов |
+| `EMBEDDINGS_MODEL` | `None` | строка/пусто | имя модели эмбеддингов |
+| `EMBEDDINGS_DIM` | `384` | 64 … 4096 | размерность локального hashing-эмбеддера |
+| `EMBEDDINGS_TIMEOUT_SECONDS` | `30` | > 0 | таймаут запроса эмбеддингов |
+| `RAG_RERANKER` | `heuristic` | none/heuristic/llm | реранкер слитого пула кандидатов |
+| `RAG_RERANK_CANDIDATES` | `20` | 1 … 100 | размер пула, передаваемого реранкеру |
 | `LLM_BASE_URL` | `None` | строка/пусто | OpenAI-compatible base URL |
 | `LLM_API_KEY` | `None` | строка/пусто | ключ провайдера |
 | `LLM_MODEL` | `None` | строка/пусто | имя модели |

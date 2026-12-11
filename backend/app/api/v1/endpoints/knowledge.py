@@ -34,6 +34,7 @@ from app.schemas.knowledge import (
     KnowledgeSource,
     KnowledgeStatsResponse,
     KnowledgeSyncResponse,
+    VectorIndexRebuildResponse,
 )
 from app.services.knowledge_jobs import process_document_job
 
@@ -379,3 +380,16 @@ async def ask_knowledge_stream(
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+@router.post(
+    "/vector-index/rebuild",
+    summary="Re-embed every chunk of the scope into the vector index",
+    response_model=VectorIndexRebuildResponse,
+)
+async def rebuild_vector_index(
+    enterprise_id: EnterpriseId,
+    service: KnowledgeDocumentServiceDep,
+) -> VectorIndexRebuildResponse:
+    indexed, collection = await service.rebuild_vector_index(enterprise_id)
+    return VectorIndexRebuildResponse(indexed=indexed, collection=collection)

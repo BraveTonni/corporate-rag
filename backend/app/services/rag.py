@@ -12,7 +12,7 @@ from app.integrations.llm import (
     LLMNotConfiguredError,
     LLMTimeoutError,
 )
-from app.services.retrieval import KnowledgeRetrievalService, RetrievedFragment
+from app.services.retrieval import HybridRetrievalService, RetrievedFragment
 
 INSUFFICIENT_MARKER = "НЕДОСТАТОЧНО_ИНФОРМАЦИИ"
 INSUFFICIENT_MARKERS = (INSUFFICIENT_MARKER, "INSUFFICIENT_INFORMATION")
@@ -76,7 +76,7 @@ class RagService:
 
     def __init__(
         self,
-        retrieval: KnowledgeRetrievalService,
+        retrieval: HybridRetrievalService,
         llm: LLMClient,
         model: str | None = None,
     ) -> None:

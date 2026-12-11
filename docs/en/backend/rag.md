@@ -7,8 +7,8 @@ generation: ingestion via MinerU, storage, parsing, chunking, BM25 search,
 context assembly, the DeepSeek call, citations and honest refusal. Code:
 `backend/app/services/`, `backend/app/knowledge/`, `backend/app/integrations/`.
 
-Status: **implemented** for lexical BM25 + DeepSeek; **not implemented**:
-vector search, rerank and Qdrant.
+Status: **implemented** for hybrid retrieval (BM25 + Qdrant vectors), reranking
+(`none` / `heuristic` / `llm`) and DeepSeek grounded answers.
 
 ---
 
@@ -229,14 +229,48 @@ take top_k                                  # RAG_TOP_K=8 or from the request
 
 ### 5.3 Limitations
 
-- The index is built in memory **on every request** over all chunks of the
-  enterprise. For large corpora this is expensive; pgvector/a search engine is
-  not connected.
-- Search is lexical: synonyms and paraphrases are found worse than with
-  embeddings.
+- The lexical index is built in memory **on every request** over all chunks of
+  the enterprise. For large corpora this is expensive; pgvector/a search engine
+  is not connected.
 - `score` is raw, not normalized; the frontend expects 0..1.
-- No rerank.
-- Qdrant is not used, there are no embeddings.
+- The semantic stage inherits the in-memory embedding model: the local hashing
+  embedder is a lexical approximation, not a true semantic encoder — configure
+  `EMBEDDINGS_*` with a real embedding API for full semantic recall.
+
+### 5.4 Hybrid search: BM25 + Qdrant vectors
+
+`backend/app/services/retrieval.py`, `backend/app/services/vector_index.py`,
+`backend/app/integrations/qdrant.py`, `backend/app/integrations/embeddings.py`.
+
+```text
+query ──► lexical stage: BM25 find() ─────────────┐
+   └──► semantic stage: embed(query) ─► Qdrant KNN ┤ + RRF (Reciprocal Rank Fusion)
+                                                    ▼
+                              rerank(candidates)   # none | heuristic | llm
+                                                    ▼
+                       select_diverse() → top_k     # 3 per document, RAG_TOP_K=8
+```
+
+- **Vector indexing.** When chunks are written (`import-processed`, MinerU
+  processing) the service embeds them and upserts points into the
+  `knowledge_chunks` collection (payload: `chunk_id`, `document_id`,
+  `enterprise_id`). Deletion of a document removes its points. Bulk
+  (re)indexing: `POST /api/v1/enterprises/{id}/knowledge/vector-index/rebuild`.
+- **Embeddings.** `EMBEDDINGS_PROVIDER=auto` prefers an OpenAI-compatible
+  `/embeddings` API (`EMBEDDINGS_BASE_URL/MODEL`) and falls back to a
+  deterministic local hashing embedder (stems → signed buckets, unit length),
+  so hybrid search works offline too. `local`/`api`/`off` force one backend.
+- **Fusion.** RRF over both rankings: `score = Σ 1/(k + rank)`, `k = 60`.
+  Rank-based, so BM25 and cosine scales need no calibration.
+- **Reranker.** After fusion the candidate pool (`RAG_RERANK_CANDIDATES=20`)
+  is re-ordered: `heuristic` adds query-term coverage (+0.5·coverage) and an
+  exact-phrase bonus (+0.3); `llm` asks the chat model to grade each passage
+  0..10 and adds the normalized score; any LLM failure degrades to the fused
+  order with a warning.
+- **Isolation.** Qdrant search filters on `enterprise_id` payload (group scope
+  searches all enterprises), exactly like the lexical stage.
+- **Degradation.** Embedding/Qdrant failures are logged and the vector ranking
+  is skipped — retrieval stays BM25-only and answers keep working.
 
 ---
 
@@ -366,12 +400,14 @@ More: [`integrations/s3.py`](../../../backend/app/integrations/s3.py).
 | Parsing structured/content_list/markdown | ✅ |
 | Chunking with overlap | ✅ |
 | BM25 ru/en with stemming | ✅ |
+| Hybrid search: BM25 + Qdrant vectors (RRF fusion) | ✅ |
+| Embeddings: OpenAI-compatible API or local fallback | ✅ |
+| Reranker: `none` / `heuristic` / `llm` | ✅ |
+| Vector index rebuild endpoint | ✅ |
 | Per-document chunk limit | ✅ |
 | Grounded prompt + refusal without context | ✅ |
 | `НЕДОСТАТОЧНО_ИНФОРМАЦИИ` marker check | ✅ |
 | S3 copies | ✅ (optional) |
-| Vector search / embeddings | ⛔ |
-| Rerank | ⛔ |
 | Validation of `[n]` citations | ⛔ |
 | Score normalization | ⛔ |
 | Processing cache/queue/retries | ⛔ |

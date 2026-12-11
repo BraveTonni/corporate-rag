@@ -49,7 +49,7 @@ frontend-прототип, инфраструктура Docker Compose и CI/CD.
 | [backend/README.md](backend/README.md) | обзор backend, слои, структура каталогов, быстрый старт |
 | [backend/api-contract.md](backend/api-contract.md) | все реальные HTTP-эндпоинты, схемы запросов/ответов, коды ошибок, curl-примеры |
 | [backend/data-model.md](backend/data-model.md) | `knowledge_documents`, `knowledge_chunks`, `enterprise_id`, жизненный цикл, индексы |
-| [backend/rag.md](backend/rag.md) | ingestion, MinerU, парсинг, чанкинг, BM25, DeepSeek, цитаты, отказ `insufficient` |
+| [backend/rag.md](backend/rag.md) | ingestion, MinerU, парсинг, чанкинг, гибридный поиск (BM25 + Qdrant), реранкер, DeepSeek, цитаты, отказ `insufficient` |
 | [backend/configuration.md](backend/configuration.md) | переменные окружения, значения по умолчанию, валидация, секреты |
 | [backend/testing.md](backend/testing.md) | слои тестов, AAA, pytest / pyright / ruff, покрытие, что не проверяется |
 
@@ -95,9 +95,11 @@ frontend-прототип, инфраструктура Docker Compose и CI/CD.
 3. **Frontend пока не подключён к backend.** `frontend/lib/api.ts` — фасад
    мок-движка; сетевых запросов (`fetch`, `EventSource`) в коде frontend нет.
    Подробнее: [frontend/README.md](frontend/README.md).
-4. **Qdrant не используется приложением.** Сервис поднимается в `infra/`, но
-   backend не делает в него запросов; поиск лексический BM25 в памяти.
-   Подробнее: [infrastructure/services.md](infrastructure/services.md).
+4. **Qdrant используется только гибридным поиском.** Сервис поднимается в
+   `infra/`, backend эмбеддирует чанки и ищет в нём ближайших соседей
+   (семантическая стадия гибридного поиска); при недоступности Qdrant поиск
+   деградирует до BM25-only. Подробнее:
+   [infrastructure/services.md](infrastructure/services.md).
 5. **CI-конфигурация описана по файлам workflow.** Фактический результат
    последнего запуска в GitHub Actions в этой документации не подтверждён и не
    утверждается, что CI зелёный. Подробнее: [ci-cd.md](ci-cd.md).

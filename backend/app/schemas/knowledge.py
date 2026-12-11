@@ -194,3 +194,10 @@ class KnowledgeImportProcessedResponse(BaseModel):
 
     created: list[KnowledgeDocumentRead]
     skipped: int
+
+
+class VectorIndexRebuildResponse(BaseModel):
+    """Outcome of re-embedding the scope into the vector index."""
+
+    indexed: int
+    collection: str

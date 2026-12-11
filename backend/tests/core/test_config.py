@@ -173,3 +173,30 @@ def test_settings_parse_blank_api_key_as_none() -> None:
 
     # Assert
     assert settings.api_key is None
+
+
+def test_settings_require_embedding_api_configuration_for_api_provider() -> None:
+    # Arrange
+    overrides = {"embeddings_provider": "api"}
+
+    # Act
+    with pytest.raises(ValidationError, match="EMBEDDINGS_BASE_URL"):
+        Settings(_env_file=None, **overrides)  # type: ignore[arg-type]
+
+    # Assert
+    # The "api" provider without an endpoint would break hybrid search boot.
+
+
+def test_settings_accept_embedding_api_with_full_configuration() -> None:
+    # Arrange
+    overrides = {
+        "embeddings_provider": "api",
+        "embeddings_base_url": "https://embeddings.test/v1",
+        "embeddings_model": "embed-model",
+    }
+
+    # Act
+    settings = Settings(_env_file=None, **overrides)  # type: ignore[arg-type]
+
+    # Assert
+    assert settings.embeddings_model == "embed-model"

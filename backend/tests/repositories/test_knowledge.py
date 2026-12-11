@@ -207,3 +207,33 @@ async def test_count_chunks(
     # Assert
     assert count == 2
     assert foreign_count == 0
+
+
+async def test_get_chunks_by_ids_returns_empty_for_no_ids(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    # Arrange
+    async with session_factory() as session:
+        repository = KnowledgeRepository(session)
+
+        # Act
+        chunks = await repository.get_chunks_by_ids([])
+
+    # Assert
+    assert chunks == []
+
+
+async def test_get_chunks_by_ids_returns_matching_chunks(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    # Arrange
+    await add_document_with_chunks(session_factory, "acme", "Инструкция", ["первый", "второй"])
+    async with session_factory() as session:
+        repository = KnowledgeRepository(session)
+        existing = (await repository.list_chunks("acme"))[0]
+
+        # Act
+        chunks = await repository.get_chunks_by_ids([existing.id, 999])
+
+    # Assert
+    assert [chunk.id for chunk in chunks] == [existing.id]
