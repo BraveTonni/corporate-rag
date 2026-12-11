@@ -33,14 +33,13 @@
 | `DEBUG` | `false` | debug-режим FastAPI и SQL-логи SQLAlchemy |
 | `LOG_LEVEL` | `INFO` | уровень root-логирования |
 | `API_V1_PREFIX` | `/api/v1` | префикс версии API |
-| `CORS_ORIGINS` | `["http://localhost:5173", "http://127.0.0.1:5173"]` | JSON-массив разрешённых origin'ов |
+| `CORS_ORIGINS` | `["http://localhost:3000", "http://127.0.0.1:3000", "http://localhost:5173", "http://127.0.0.1:5173"]` | JSON-массив разрешённых origin'ов |
 | `DATABASE_URL` | `sqlite+aiosqlite:///./app.db` | DSN async SQLAlchemy |
 | `AUTO_CREATE_TABLES` | `true` | создавать таблицы при старте |
 
-> **CORS и frontend.** Frontend работает на `http://localhost:3000`, а дефолт и
-> `.env.example` содержат `5173`. Для реальной интеграции добавьте
-> `http://localhost:3000` в `CORS_ORIGINS`, иначе браузерные запросы будут
-> заблокированы.
+> **CORS и frontend.** Frontend работает на `http://localhost:3000`; этот origin
+> уже включён в дефолт и `.env.example`. Для дополнительных доменов добавьте их
+> в `CORS_ORIGINS`.
 
 ---
 
@@ -188,7 +187,7 @@ uv run python -c "from app.core.config import settings; print(settings.model_dum
 - `MINERU_API_URL` по умолчанию непустой (`http://localhost:8001`), поэтому
   эндпоинты обработки не возвращают `503`, даже если MinerU не запущен; ошибка
   проявится позже как `failed` у документа.
-- `CORS_ORIGINS` по умолчанию не включает `http://localhost:3000`.
+- `CORS_ORIGINS` по умолчанию включает `http://localhost:3000` и dev-порт `5173`.
 - `APP_VERSION` не задаётся в compose-файлах и остаётся `0.1.0`.
 
 ---

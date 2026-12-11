@@ -16,7 +16,7 @@
 | Формат | JSON UTF-8; загрузка — `multipart/form-data` |
 | Аутентификация | **нет** |
 | Версионирование | путь `/api/v1` |
-| CORS | middleware, `allow_origins = CORS_ORIGINS` (по умолчанию `http://localhost:5173`, `http://127.0.0.1:5173`), `allow_credentials=true`, методы и заголовки — `*` |
+| CORS | middleware, `allow_origins = CORS_ORIGINS` (по умолчанию `http://localhost:3000`, `http://127.0.0.1:3000`, `http://localhost:5173`, `http://127.0.0.1:5173`), `allow_credentials=true`, методы и заголовки — `*` |
 
 ### 1.1 Путь и параметры
 
@@ -517,8 +517,7 @@ curl -X POST "http://localhost:8000/api/v1/enterprises/acme/knowledge/ask" \
   path traversal и symlink.
 - **Секреты** (LLM/S3/MinerU ключи) читаются только из окружения и не
   возвращаются в ответах; провайдерные тела ошибок не логируются.
-- **CORS** по умолчанию для `localhost:5173`; для frontend на `localhost:3000`
-  нужно расширить `CORS_ORIGINS`.
+- **CORS** по умолчанию разрешает frontend на `localhost:3000` и dev-порт `5173`.
 - **Rate limiting, request id, идемпотентность** отсутствуют.
 
 ---

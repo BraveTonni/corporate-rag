@@ -13,7 +13,7 @@ class Settings(BaseSettings):
 
     Environment variables are case-insensitive and take precedence over .env.
     List values such as CORS_ORIGINS must be valid JSON, for example:
-    CORS_ORIGINS='["http://localhost:5173"]'.
+    CORS_ORIGINS='["http://localhost:3000"]'.
     """
 
     model_config = SettingsConfigDict(
@@ -33,7 +33,12 @@ class Settings(BaseSettings):
     database_url: str = "sqlite+aiosqlite:///./app.db"
     auto_create_tables: bool = True
     cors_origins: list[str] = Field(
-        default_factory=lambda: ["http://localhost:5173", "http://127.0.0.1:5173"]
+        default_factory=lambda: [
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+        ]
     )
 
     # Knowledge base and document processing.
