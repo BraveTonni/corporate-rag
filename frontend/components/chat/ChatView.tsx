@@ -4,14 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Drawer, Tooltip, useOverlayState } from "@heroui/react";
 import { PanelRight, SquarePen } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { scopeLabel } from "@/lib/scope";
 import { useMedia } from "@/hooks/useMedia";
 import { Composer } from "./Composer";
 import { MessageList } from "./MessageList";
 import { SourcesList, SourcesPanel } from "./SourcesPanel";
 
 export function ChatView() {
-  const { active, scope, send, stop, retry, rate, newThread } = useStore();
+  const { active, send, stop, retry, rate, newThread } = useStore();
   const [value, setValue] = useState("");
   const [hiddenFor, setHiddenFor] = useState<string | null>(null);
   const wide = useMedia("(min-width: 1280px)");
@@ -61,7 +60,6 @@ export function ChatView() {
       <section className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-3 md:px-4">
           <h1 className="truncate text-sm font-medium">{active?.title ?? "Новый чат"}</h1>
-          <span className="hidden shrink-0 text-[12px] text-muted sm:inline">{scopeLabel(scope)}</span>
           <div className="ml-auto flex items-center gap-1">
             {hasCites ? (
               <Tooltip>
