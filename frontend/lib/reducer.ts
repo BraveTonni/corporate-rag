@@ -1,5 +1,5 @@
-import type { Doc, Message, Settings, Thread } from "./types";
-import { DEFAULT_SETTINGS, GROUP } from "./config";
+import type { ApiMode, Capabilities, Doc, Enterprise, Message, Settings, Thread } from "./types";
+import { DEFAULT_SETTINGS, ENTERPRISES, GROUP } from "./config";
 import { seedDocs } from "./seed";
 
 export type Theme = "light" | "dark" | "system";
@@ -11,6 +11,9 @@ export type State = {
   settings: Settings;
   scope: string;
   theme: Theme;
+  mode: ApiMode;
+  enterprises: Enterprise[];
+  capabilities: Capabilities | null;
 };
 
 export const initialState: State = {
@@ -20,10 +23,23 @@ export const initialState: State = {
   settings: DEFAULT_SETTINGS,
   scope: GROUP,
   theme: "dark",
+  mode: "loading",
+  enterprises: ENTERPRISES,
+  capabilities: null,
 };
 
 export type Action =
   | { type: "hydrate"; state: State }
+  | {
+      type: "boot/ready";
+      mode: "backend" | "mock";
+      docs: Doc[];
+      enterprises: Enterprise[];
+      capabilities: Capabilities | null;
+    }
+  | { type: "docs/replace"; docs: Doc[] }
+  | { type: "doc/replace"; id: string; doc: Doc }
+  | { type: "enterprises/set"; enterprises: Enterprise[] }
   | { type: "thread/new"; thread: Thread }
   | { type: "thread/open"; id: string }
   | { type: "thread/remove"; id: string }
@@ -56,6 +72,23 @@ export function reducer(state: State, action: Action): State {
   switch (action.type) {
     case "hydrate":
       return action.state;
+    case "boot/ready":
+      return {
+        ...state,
+        mode: action.mode,
+        docs: action.docs,
+        enterprises: action.enterprises,
+        capabilities: action.capabilities,
+      };
+    case "docs/replace":
+      return { ...state, docs: action.docs };
+    case "doc/replace":
+      return {
+        ...state,
+        docs: state.docs.map((doc) => (doc.id === action.id ? action.doc : doc)),
+      };
+    case "enterprises/set":
+      return { ...state, enterprises: action.enterprises };
     case "thread/new":
       return { ...state, threads: [action.thread, ...state.threads], activeId: action.thread.id };
     case "thread/open":

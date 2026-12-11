@@ -54,10 +54,10 @@ export function Message({ message, onRate, onRetry }: Props) {
                 Загрузить документ
               </Button>
             </Link>
-            <Link href="/settings">
+            <Link href="/sources">
               <Button size="sm" variant="tertiary">
                 <Settings2 className="size-3.5" />
-                Понизить порог
+                Открыть базу знаний
               </Button>
             </Link>
           </div>

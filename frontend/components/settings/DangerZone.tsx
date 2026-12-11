@@ -11,7 +11,9 @@ export function DangerZone() {
   return (
     <section className="rounded-xl border border-danger/40 bg-danger-soft/30 p-4 md:p-5">
       <h2 className="text-sm font-semibold text-danger">Опасная зона</h2>
-      <p className="mt-0.5 text-[12px] text-muted">Действия необратимы. Демо-документы корпуса остаются на месте.</p>
+      <p className="mt-0.5 text-[12px] text-muted">
+        Действия необратимы. Удаляются документы выбранной области и все их фрагменты на сервере.
+      </p>
       <div className="mt-4 flex flex-wrap gap-2">
         <Button variant="danger-soft" isDisabled={!threads.length} onPress={() => setAction("history")}>
           Очистить историю
@@ -39,7 +41,7 @@ export function DangerZone() {
               <AlertDialog.Body>
                 {action === "history"
                   ? "Все диалоги и цитаты будут удалены. Документы базы знаний останутся."
-                  : "Будут удалены все документы, загруженные пользователем. Встроенный демо-корпус предприятий останется."}
+                  : "Будут удалены все документы выбранной области: источники, фрагменты и результаты обработки."}
               </AlertDialog.Body>
               <AlertDialog.Footer>
                 <Button slot="close" variant="tertiary">

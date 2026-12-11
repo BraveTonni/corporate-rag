@@ -212,7 +212,7 @@ Compose интерполирует переменные из трёх шабло
 | --- | --- |
 | [`infra/.env.example`](infra/.env.example) | образы, порты и bind-адреса, PostgreSQL, S3, Qdrant, MinerU |
 | [`backend/.env.example`](backend/.env.example) | API, CORS, DeepSeek (`LLM_*`), MinerU, RAG, S3 feature flag |
-| [`frontend/.env.example`](frontend/.env.example) | образ, bind-адрес и порт frontend |
+| [`frontend/.env.example`](frontend/.env.example) | образ, bind-адрес и порт frontend, `NEXT_PUBLIC_API_URL`, режим `NEXT_PUBLIC_API_MODE` |
 
 Все переменные, которые использует compose (`${POSTGRES_USER}`, `${API_PORT}`,
 `${LLM_API_KEY}` и т.д.), покрыты этими шаблонами; отдельный корневой `.env` не

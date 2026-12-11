@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, FileQuestion, RefreshCw, Search, Trash2 } from "lucide-react";
@@ -18,13 +18,20 @@ type Props = {
 };
 
 export function DocumentView({ id, chunkId }: Props) {
-  const { docs, reindex, removeDoc } = useStore();
+  const { docs, reindex, removeDoc, loadChunks, mode } = useStore();
   const [query, setQuery] = useState("");
   const [target, setTarget] = useState(false);
   const router = useRouter();
   const narrow = useMedia("(max-width: 640px)");
 
   const doc = docs.find((item) => item.id === id);
+
+  useEffect(() => {
+    if (!doc) return;
+    if (mode === "backend" && doc.status === "ready" && doc.chunks.length === 0) {
+      void loadChunks(doc, mode);
+    }
+  }, [doc, mode, loadChunks]);
 
   const visible = useMemo(() => {
     if (!doc) return [];

@@ -1,5 +1,24 @@
 # API-контракт
 
+Актуальная спецификация — живой OpenAPI на работающем сервисе:
+`/openapi.json`, `/docs`, `/redoc`. Ниже — контракт базовых эндпоинтов.
+
+Интеграция с фронтендом добавила и использует:
+
+- `GET /api/v1/enterprises` — справочник предприятий;
+- `GET /api/v1/enterprises/{id}/knowledge/stats` — агрегаты области;
+- `GET /api/v1/enterprises/{id}/knowledge/documents/{document_id}/chunks` — фрагменты;
+- `POST /api/v1/enterprises/{id}/knowledge/documents/import-processed` — регистрация готовых MinerU-результатов;
+- `POST /api/v1/enterprises/{id}/knowledge/documents/{document_id}/reprocess` — переиндексация;
+- `POST /api/v1/enterprises/{id}/knowledge/ask/stream` — SSE `phase → sources → token → done`;
+- `enterprise_id = group` — агрегированный read-only режим по всем предприятиям;
+- `enterprise_id` в результатах `/search` и `/ask` — чтобы не смешивать компании в групповом режиме;
+- `/health` дополнительно отдаёт `llm_configured`, `mineru_configured`, лимит и форматы загрузки.
+
+Текстовые документы (`.md`, `.txt`, `.html`, `.htm`) индексируются без MinerU;
+для бинарных форматов используется MinerU или ранее сохранённый результат
+`knowledge/processed/<slug>/mineru`.
+
 Контракт сгенерирован по фактическому коду `backend/app` (ветка `main`, коммит
 `648da1a`) и описывает **только реально существующие** эндпоинты. OpenAPI
 доступен на работающем сервисе: `/openapi.json`, Swagger UI — `/docs`, ReDoc —

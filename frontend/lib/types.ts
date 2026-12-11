@@ -12,6 +12,19 @@ export type Enterprise = {
   id: string;
   name: string;
   short: string;
+  documentCount?: number;
+};
+
+export type ApiMode = "loading" | "backend" | "mock";
+
+export type Capabilities = {
+  status: string;
+  app: string;
+  version: string;
+  llm_configured: boolean;
+  mineru_configured: boolean;
+  max_upload_bytes: number;
+  supported_extensions: string[];
 };
 
 export type Scope = "group" | string;

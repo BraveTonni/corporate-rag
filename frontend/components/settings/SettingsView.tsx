@@ -10,7 +10,7 @@ import { PresetPicker } from "./PresetPicker";
 import { Section } from "./Section";
 
 export function SettingsView() {
-  const { settings, update } = useStore();
+  const { settings, update, mode, capabilities } = useStore();
 
   return (
     <div className="flex h-full flex-col">
@@ -29,6 +29,14 @@ export function SettingsView() {
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-8">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-3">
+          {mode === "backend" ? (
+            <div className="rounded-lg border border-line bg-layer-1 px-3 py-2 text-[12px] leading-relaxed text-muted">
+              Серверный режим: на backend уходят вопрос и Top-K. Модель, температура и системный промпт задаются
+              окружением API. LLM: {capabilities?.llm_configured ? "подключена" : "ключ не настроен"} · MinerU:{" "}
+              {capabilities?.mineru_configured ? "подключён" : "не настроен"}.
+            </div>
+          ) : null}
+
           <Section
             title="Пресеты"
             description="Быстрые сочетания поиска. Ручная правка полей ниже снимает выбор пресета."

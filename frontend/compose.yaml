@@ -3,6 +3,9 @@ services:
     build:
       context: .
       target: prod
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+        NEXT_PUBLIC_API_MODE: ${NEXT_PUBLIC_API_MODE:-auto}
     image: ${FRONTEND_IMAGE}
     # Image tag is local-only; never probe Docker Hub for it.
     pull_policy: build
@@ -18,6 +21,9 @@ services:
     build:
       context: .
       target: dev
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+        NEXT_PUBLIC_API_MODE: ${NEXT_PUBLIC_API_MODE:-auto}
     command: ["npm", "run", "dev", "--", "-H", "0.0.0.0"]
     ports:
       - "${FRONTEND_BIND}:${FRONTEND_PORT}:3000"
@@ -35,6 +41,9 @@ services:
     build:
       context: .
       target: prod
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+        NEXT_PUBLIC_API_MODE: ${NEXT_PUBLIC_API_MODE:-auto}
     image: ${FRONTEND_IMAGE}
     # Image tag is local-only; never probe Docker Hub for it.
     pull_policy: build

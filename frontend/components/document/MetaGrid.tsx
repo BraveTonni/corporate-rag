@@ -6,7 +6,7 @@ export function MetaGrid({ doc }: { doc: Doc }) {
   const rows = [
     { label: "Предприятие", value: enterpriseName(doc.enterpriseId) },
     { label: "Тип", value: doc.kind.toUpperCase() },
-    { label: "Размер", value: bytes(doc.size) },
+    { label: "Размер", value: doc.size ? bytes(doc.size) : "—" },
     { label: "Страниц", value: String(doc.pages) },
     { label: "Фрагментов", value: String(doc.chunks.length) },
     { label: "Добавлен", value: date(doc.addedAt) },

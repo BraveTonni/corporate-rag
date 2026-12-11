@@ -1,11 +1,23 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from "react";
-import type { Answer, Doc, Feedback, Settings, Thread } from "./types";
-import { GROUP } from "./config";
+import { toast } from "@heroui/react";
+import type { Answer, ApiMode, Capabilities, Doc, Enterprise, Feedback, MessageMeta, Settings, Thread } from "./types";
+import { API_MODE, ENTERPRISES, GROUP } from "./config";
 import { inScope } from "./scope";
 import { initialState, reducer, type State, type Theme } from "./reducer";
-import { query, stream } from "./api";
+import {
+  ApiError,
+  askStream,
+  chunksRemote,
+  documentsRemote,
+  enterprisesRemote,
+  healthRemote,
+  query,
+  searchRemote,
+  stream,
+} from "./api";
+import { compose } from "./answer";
 import { seedDocs } from "./seed";
 import { createIngest } from "./ingest";
 import { shortId, title } from "./format";
@@ -23,6 +35,35 @@ function readTheme(): Theme {
   }
 }
 
+function mergeEnterprises(remote: { id: string; document_count: number }[]): Enterprise[] {
+  const counts = new Map(remote.map((item) => [item.id, item.document_count]));
+  const known = ENTERPRISES.map((enterprise) => ({
+    ...enterprise,
+    documentCount: counts.get(enterprise.id) ?? 0,
+  }));
+  const extra = remote
+    .filter((item) => !ENTERPRISES.some((enterprise) => enterprise.id === item.id))
+    .map((item) => ({
+      id: item.id,
+      name: item.id,
+      short: item.id,
+      documentCount: item.document_count,
+    }));
+  return [...known, ...extra];
+}
+
+function scopeOf(scope: string): string {
+  return scope === GROUP ? GROUP : scope;
+}
+
+function isAbort(error: unknown): boolean {
+  return error instanceof DOMException && error.name === "AbortError";
+}
+
+function isFallback(error: unknown): boolean {
+  return error instanceof ApiError && [0, 404, 405, 415, 502, 503, 504].includes(error.status);
+}
+
 type Store = State & {
   active: Thread | null;
   scoped: Doc[];
@@ -32,8 +73,10 @@ type Store = State & {
   rate: (messageId: string, value: Feedback) => void;
   upload: (files: File[], enterpriseId: string) => Promise<void>;
   reindex: (docId: string) => Promise<void>;
-  removeDoc: (docId: string) => void;
-  clearDocs: () => void;
+  removeDoc: (docId: string) => Promise<void>;
+  clearDocs: () => Promise<void>;
+  loadChunks: (doc: Doc, mode: ApiMode) => Promise<void>;
+  refresh: () => Promise<void>;
   update: (patch: Partial<Settings>) => void;
   setScope: (scope: string) => void;
   setTheme: (theme: Theme) => void;
@@ -59,6 +102,9 @@ function restore(): State | null {
       settings,
       scope: saved.scope ?? GROUP,
       theme: saved.theme ?? "dark",
+      mode: "loading",
+      enterprises: ENTERPRISES,
+      capabilities: null,
     };
   } catch {
     return null;
@@ -66,7 +112,7 @@ function restore(): State | null {
 }
 
 function persist(state: State): void {
-  const docs = state.docs.filter((doc) => !doc.id.startsWith("seed_"));
+  const docs = state.mode === "mock" ? state.docs.filter((doc) => !doc.id.startsWith("seed_")) : [];
   const payload = {
     docs,
     threads: state.threads,
@@ -107,6 +153,70 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(THEME_KEY, state.theme);
   }, [state.theme]);
 
+  const refresh = useCallback(async () => {
+    if (stateRef.current.mode !== "backend") return;
+    try {
+      const docs = await documentsRemote(GROUP);
+      const loaded = new Map(stateRef.current.docs.map((doc) => [doc.id, doc]));
+      const merged = docs.map((doc) => {
+        const previous = loaded.get(doc.id);
+        return previous && previous.chunks.length ? { ...doc, chunks: previous.chunks, pages: previous.pages } : doc;
+      });
+      dispatch({ type: "docs/replace", docs: merged });
+    } catch {
+      // The backend may be restarting; the next poll retries silently.
+    }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const boot = async () => {
+      if (API_MODE === "mock") {
+        dispatch({
+          type: "boot/ready",
+          mode: "mock",
+          docs: seedDocs(stateRef.current.settings),
+          enterprises: ENTERPRISES,
+          capabilities: null,
+        });
+        return;
+      }
+      try {
+        const capabilities: Capabilities = await healthRemote();
+        const [docs, remote] = await Promise.all([documentsRemote(GROUP), enterprisesRemote()]);
+        if (cancelled) return;
+        dispatch({
+          type: "boot/ready",
+          mode: "backend",
+          docs,
+          enterprises: mergeEnterprises(remote),
+          capabilities,
+        });
+      } catch {
+        if (cancelled) return;
+        dispatch({
+          type: "boot/ready",
+          mode: "mock",
+          docs: seedDocs(stateRef.current.settings),
+          enterprises: ENTERPRISES,
+          capabilities: null,
+        });
+      }
+    };
+    void boot();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const busy = state.docs.some((doc) => doc.status === "processing" || doc.status === "queued");
+
+  useEffect(() => {
+    if (state.mode !== "backend" || !busy) return;
+    const timer = setInterval(() => void refresh(), 2500);
+    return () => clearInterval(timer);
+  }, [state.mode, busy, refresh]);
+
   const generate = useCallback(
     async (threadId: string, messageId: string, answer: Answer, settings: Settings, latency: number) => {
       const controller = new AbortController();
@@ -129,7 +239,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           }
         }
       } catch (error) {
-        const stopped = error instanceof DOMException && error.name === "AbortError";
+        const stopped = isAbort(error);
         dispatch({
           type: "message/patch",
           threadId,
@@ -141,6 +251,77 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
     },
     [],
+  );
+
+  const answerQuestion = useCallback(
+    async (threadId: string, messageId: string, question: string, current: State) => {
+      const started = performance.now();
+      const scope = scopeOf(current.scope);
+
+      if (current.mode !== "backend") {
+        const answer = query(inScope(current.docs, current.scope), question, current.settings);
+        await generate(threadId, messageId, answer, current.settings, Math.round(performance.now() - started));
+        return;
+      }
+
+      const controller = new AbortController();
+      abort.current = controller;
+      let received = false;
+      try {
+        for await (const event of askStream(scope, question, current.settings.topK, controller.signal)) {
+          received = true;
+          if (event.type === "phase") {
+            dispatch({ type: "message/patch", threadId, id: messageId, patch: { phase: event.phase } });
+          } else if (event.type === "sources") {
+            dispatch({ type: "message/patch", threadId, id: messageId, patch: { cites: event.cites } });
+          } else if (event.type === "token") {
+            dispatch({ type: "message/append", threadId, id: messageId, delta: event.delta });
+          } else {
+            const meta: MessageMeta = {
+              ...event.meta,
+              latency: Math.round(performance.now() - started),
+            };
+            dispatch({
+              type: "message/patch",
+              threadId,
+              id: messageId,
+              patch: {
+                status: event.insufficient ? "abstained" : "done",
+                phase: undefined,
+                meta,
+              },
+            });
+          }
+        }
+        if (!received) throw new ApiError(0, null, "Пустой ответ сервера");
+      } catch (error) {
+        if (isAbort(error)) {
+          dispatch({ type: "message/patch", threadId, id: messageId, patch: { status: "stopped", phase: undefined } });
+          return;
+        }
+        if (isFallback(error)) {
+          try {
+            const result = await searchRemote(scope, question, current.settings.topK);
+            const answer = compose(question, result);
+            dispatch({
+              type: "message/patch",
+              threadId,
+              id: messageId,
+              patch: { text: "", cites: [], phase: "retrieving", status: "streaming", meta: undefined },
+            });
+            toast.info("LLM недоступна — показан ответ по найденным фрагментам");
+            await generate(threadId, messageId, answer, current.settings, Math.round(performance.now() - started));
+            return;
+          } catch {
+            // Fall through to the explicit error state.
+          }
+        }
+        dispatch({ type: "message/patch", threadId, id: messageId, patch: { status: "error", phase: undefined } });
+      } finally {
+        if (abort.current === controller) abort.current = null;
+      }
+    },
+    [generate],
   );
 
   const ask = useCallback(
@@ -184,11 +365,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           createdAt: new Date().toISOString(),
         },
       });
-      const started = performance.now();
-      const answer = query(inScope(current.docs, current.scope), value, current.settings);
-      void generate(threadId, messageId, answer, current.settings, Math.round(performance.now() - started));
+      void answerQuestion(threadId, messageId, value, current);
     },
-    [generate],
+    [answerQuestion],
   );
 
   const stop = useCallback(() => abort.current?.abort(), []);
@@ -210,11 +389,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         id: messageId,
         patch: { text: "", cites: [], status: "streaming", phase: "retrieving", meta: undefined },
       });
-      const started = performance.now();
-      const answer = query(inScope(current.docs, current.scope), question, current.settings);
-      void generate(thread.id, messageId, answer, current.settings, Math.round(performance.now() - started));
+      void answerQuestion(thread.id, messageId, question, current);
     },
-    [generate],
+    [answerQuestion],
   );
 
   const rate = useCallback((messageId: string, value: Feedback) => {
@@ -229,27 +406,56 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const ingest = useMemo(() => createIngest(dispatch), [dispatch]);
 
   const upload = useCallback(
-    (files: File[], enterpriseId: string) => ingest.upload(files, enterpriseId, stateRef.current.settings),
+    (files: File[], enterpriseId: string) =>
+      ingest.upload(files, enterpriseId, stateRef.current.settings, stateRef.current.mode),
     [ingest],
   );
   const reindex = useCallback(
     async (docId: string) => {
       const doc = stateRef.current.docs.find((item) => item.id === docId);
-      if (doc) await ingest.reindex(doc, stateRef.current.settings);
+      if (doc) await ingest.reindex(doc, stateRef.current.settings, stateRef.current.mode);
     },
     [ingest],
   );
   const removeDoc = useCallback(
-    (docId: string) => {
+    async (docId: string) => {
       const doc = stateRef.current.docs.find((item) => item.id === docId);
-      if (doc) ingest.removeDoc(doc);
+      if (doc) await ingest.removeDoc(doc, stateRef.current.mode);
     },
     [ingest],
   );
-  const clearDocs = useCallback(
-    () => ingest.clearDocs(stateRef.current.docs.filter((doc) => !doc.id.startsWith("seed_")).length),
-    [ingest],
-  );
+  const clearDocs = useCallback(async () => {
+    const current = stateRef.current;
+    if (current.mode !== "backend") {
+      ingest.clearDocs(current.docs.filter((doc) => !doc.id.startsWith("seed_")).length);
+      return;
+    }
+    const targets = inScope(current.docs, current.scope);
+    if (!targets.length) {
+      toast.info("В этой области нет документов");
+      return;
+    }
+    try {
+      for (const doc of targets) {
+        await ingest.removeDoc(doc, "backend", { silent: true });
+      }
+      await refresh();
+      toast.info(`Удалено документов: ${targets.length}`);
+    } catch {
+      toast.danger("Не удалось удалить все документы");
+    }
+  }, [ingest, refresh]);
+
+  const loadChunks = useCallback(async (doc: Doc, mode: ApiMode) => {
+    if (mode !== "backend") return;
+    try {
+      const chunks = await chunksRemote(doc);
+      const pages = chunks.reduce((max, chunk) => Math.max(max, chunk.page), doc.pages);
+      dispatch({ type: "doc/patch", id: doc.id, patch: { chunks, pages } });
+    } catch {
+      toast.danger("Не удалось загрузить фрагменты документа");
+    }
+  }, []);
 
   const newThread = useCallback(() => {
     const current = stateRef.current;
@@ -281,6 +487,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       reindex,
       removeDoc,
       clearDocs,
+      loadChunks,
+      refresh,
       update,
       setScope,
       setTheme,
@@ -299,6 +507,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       reindex,
       removeDoc,
       clearDocs,
+      loadChunks,
+      refresh,
       update,
       setScope,
       setTheme,

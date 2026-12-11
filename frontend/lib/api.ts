@@ -4,11 +4,30 @@ import { build, search } from "./search";
 import { draft, split } from "./chunks";
 import { stream } from "./stages";
 
-export const ACCEPTED = ["md", "markdown", "txt", "csv", "json"];
+export { ApiError } from "./backend";
+export {
+  ask as askRemote,
+  askStream,
+  chunks as chunksRemote,
+  document as documentRemote,
+  documents as documentsRemote,
+  enterprises as enterprisesRemote,
+  health as healthRemote,
+  processDocument,
+  removeDocument,
+  reprocessDocument,
+  search as searchRemote,
+  upload as uploadRemote,
+} from "./backend";
 
-export function accepted(file: File): boolean {
+const MOCK_ACCEPTED = ["md", "markdown", "txt"];
+const BACKEND_ACCEPTED = ["md", "markdown", "txt", "html", "htm", "pdf", "docx", "xlsx", "pptx"];
+
+export const ACCEPTED = BACKEND_ACCEPTED;
+
+export function accepted(file: File, mode: "backend" | "mock" = "mock"): boolean {
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-  return ACCEPTED.includes(ext);
+  return (mode === "backend" ? BACKEND_ACCEPTED : MOCK_ACCEPTED).includes(ext);
 }
 
 export async function read(file: File): Promise<string> {

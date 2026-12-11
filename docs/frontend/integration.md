@@ -1,10 +1,18 @@
 # Интеграция frontend ↔ backend
 
-Статус: **не подключено**. Frontend работает на мок-движке
-(`frontend/lib/api.ts`), сетевых вызовов к backend нет. Backend уже реализован
-и описан в [../backend/api-contract.md](../backend/api-contract.md); этот
-документ фиксирует фактический контракт, маппинг полей, разрывы и план
-подключения.
+Статус: **подключено**. Frontend работает с реальным API
+(`NEXT_PUBLIC_API_MODE=auto|backend`), мок-движок остаётся fallback'ом, если
+backend недоступен. Клиент — [`frontend/lib/backend.ts`](../../frontend/lib/backend.ts),
+маппинг — [`frontend/lib/sdk/mapping.ts`](../../frontend/lib/sdk/mapping.ts),
+фасад — [`frontend/lib/api.ts`](../../frontend/lib/api.ts).
+
+Реализовано: список предприятий, групповой режим (агрегация на сервере),
+документы, загрузка/обработка/переиндексация/удаление, фрагменты документа,
+поиск, `/ask` и SSE `/ask/stream` (`phase → sources → token → done`), fallback
+на поисковый ответ при недоступной LLM.
+
+Ниже сохранён исходный проектный разбор контракта и истории решения; разделы
+«разрывы» и «план» описывают состояние до подключения.
 
 Источник истины по API — код backend; проектные ожидания frontend из
 [`frontend/notes/06-backend-contract.md`](../../frontend/notes/06-backend-contract.md)

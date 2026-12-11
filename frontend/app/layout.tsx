@@ -21,7 +21,7 @@ const mono = JetBrains_Mono({
 export const metadata: Metadata = {
   applicationName: "RAG Studio",
   metadataBase: new URL(process.env["NEXT_PUBLIC_SITE_URL"] ?? "http://localhost:3000"),
-  title: "RAG Studio — ответы по документам группы «Нефрит»",
+  title: "RAG Studio — ответы по документам Миэлты, СмартАгро и Агродинамики",
   description: "Вопросы на естественном языке по документам предприятий и группы компаний с цитатами на источники",
   manifest: "/manifest.json",
   appleWebApp: { capable: true, title: "RAG Studio", statusBarStyle: "black-translucent" },
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "ru_RU",
     siteName: "RAG Studio",
-    title: "RAG Studio — ответы по документам группы «Нефрит»",
+    title: "RAG Studio — ответы по документам группы компаний",
     description: "Ответы по документам предприятий и группы компаний с цитатами на фрагменты",
   },
   twitter: {

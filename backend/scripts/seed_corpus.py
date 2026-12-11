@@ -1,44 +1,65 @@
 """Register the provided corpus from pre-computed MinerU output.
 
-Run after the API is up (``python scripts/seed_corpus.py`` from ``backend/``).
-The script assigns source files to the three contest enterprises by file name
-and calls the ``documents/import-processed`` endpoint, so no MinerU/GPU run is
-needed for the initial demo corpus.
+Run after the API is up (``uv run python scripts/seed_corpus.py`` from
+``backend/``). The enterprise assignment comes from
+``scripts/corpus-enterprise-map.json``; files missing from the map fall back to
+keyword matching. The script calls the ``documents/import-processed`` endpoint,
+so no MinerU/GPU run is needed for the initial demo corpus.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
 import httpx
 
 EXTERNAL = Path(__file__).resolve().parent.parent / "knowledge" / "external"
+MAP = Path(__file__).resolve().with_name("corpus-enterprise-map.json")
 
-ENTERPRISES: dict[str, tuple[str, ...]] = {
+KEYWORDS: dict[str, tuple[str, ...]] = {
     "mielta": ("МИЭЛТА", "Миелта", "Эскорт", "Метка BLE", "Метка_BLE"),
     "smartagro": (
+        "SMART",
+        "START",
+        "АСН",
+        "Инструкция по сливам",
+        "Комманды",
+        "КСЗ",
+        "РНИС",
+        "Абонентское",
+        "Контроль уровня",
+    ),
+    "agrodinamika": (
         "Galileosky",
         "Omnicomm",
         "Wialon",
         "EGTS",
-        "SMART",
-        "START",
         "ONE MAX",
-        "АСН",
-        "Датчики",
-        "Контроль уровня",
-        "Инструкция по сливам",
-        "Комманды",
+        "Датчики уровня",
     ),
 }
 
 
-def assign(filename: str) -> str:
-    """Return the enterprise id for one source file name."""
+def load_assignment() -> dict[str, str]:
+    """Return ``filename -> enterprise`` from the committed map, if present."""
+    if not MAP.is_file():
+        return {}
+    payload = json.loads(MAP.read_text(encoding="utf-8-sig"))
+    enterprises = payload.get("enterprises", {})
+    assignment: dict[str, str] = {}
+    for enterprise, details in enterprises.items():
+        for filename in details.get("files", []):
+            assignment[filename] = enterprise
+    return assignment
+
+
+def fallback(filename: str) -> str:
+    """Assign a file by keywords when the map has no entry."""
     lowered = filename.lower()
-    for enterprise, keywords in ENTERPRISES.items():
+    for enterprise, keywords in KEYWORDS.items():
         if any(keyword.lower() in lowered for keyword in keywords):
             return enterprise
     return "agrodinamika"
@@ -50,6 +71,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=600.0)
     args = parser.parse_args()
 
+    assignment = load_assignment()
     files = sorted(
         path.name
         for path in EXTERNAL.iterdir()
@@ -57,7 +79,7 @@ def main() -> int:
     )
     grouped: dict[str, list[str]] = {}
     for filename in files:
-        grouped.setdefault(assign(filename), []).append(filename)
+        grouped.setdefault(assignment.get(filename, fallback(filename)), []).append(filename)
 
     with httpx.Client(base_url=args.api, timeout=args.timeout, trust_env=False) as client:
         health = client.get("/health")

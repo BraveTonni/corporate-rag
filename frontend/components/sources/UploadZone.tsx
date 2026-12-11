@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { UploadCloud } from "lucide-react";
 import { Button } from "@heroui/react";
-import { GROUP } from "@/lib/config";
+import { DEFAULT_ENTERPRISE, GROUP } from "@/lib/config";
 import { scopeLabel } from "@/lib/scope";
 import { incoming } from "@/lib/ingest";
 import { EnterpriseSelect } from "./EnterpriseSelect";
@@ -16,7 +16,7 @@ type Props = {
 export function UploadZone({ scope, onUpload }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
-  const [enterprise, setEnterprise] = useState("north");
+  const [enterprise, setEnterprise] = useState(DEFAULT_ENTERPRISE);
 
   const target = scope === GROUP ? enterprise : scope;
 
@@ -47,7 +47,8 @@ export function UploadZone({ scope, onUpload }: Props) {
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium">Перетащите документы или выберите файлы</p>
         <p className="mt-0.5 text-[12px] text-muted">
-          .md и .txt индексируются в демо-режиме · PDF и DOCX требуют серверного парсера · область: {scopeLabel(scope)}
+          PDF, DOCX, XLSX, PPTX, HTML, MD и TXT · текстовые форматы индексируются сразу, бинарные — через MinerU ·
+          область: {scopeLabel(scope)}
         </p>
       </div>
       {scope === GROUP ? <EnterpriseSelect value={enterprise} onChange={setEnterprise} /> : null}
@@ -58,7 +59,7 @@ export function UploadZone({ scope, onUpload }: Props) {
         ref={input}
         type="file"
         multiple
-        accept=".md,.markdown,.txt,.csv,.json,.pdf,.docx"
+        accept=".md,.markdown,.txt,.html,.htm,.pdf,.docx,.xlsx,.pptx"
         className="hidden"
         onChange={(event) => {
           send(event.target.files);

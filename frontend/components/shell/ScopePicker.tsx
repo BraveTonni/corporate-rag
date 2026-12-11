@@ -2,11 +2,10 @@
 
 import { ListBox, Select } from "@heroui/react";
 import { Building2 } from "lucide-react";
-import { ENTERPRISES } from "@/lib/config";
 import { useStore } from "@/lib/store";
 
 export function ScopePicker() {
-  const { scope, setScope } = useStore();
+  const { scope, setScope, enterprises } = useStore();
 
   return (
     <Select
@@ -22,9 +21,12 @@ export function ScopePicker() {
       </Select.Trigger>
       <Select.Popover>
         <ListBox>
-          {ENTERPRISES.map((item) => (
+          {enterprises.map((item) => (
             <ListBox.Item key={item.id} id={item.id} textValue={item.name}>
               {item.name}
+              {item.documentCount === undefined ? null : (
+                <span className="ml-auto font-mono text-[10px] text-muted tabular-nums">{item.documentCount}</span>
+              )}
               <ListBox.ItemIndicator />
             </ListBox.Item>
           ))}

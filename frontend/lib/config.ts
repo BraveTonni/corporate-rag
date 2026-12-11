@@ -10,9 +10,9 @@ export const DEFAULT_SETTINGS = {
   rerank: PRESETS.balanced.rerank,
   chunkSize: 512,
   overlap: 64,
-  model: "rag-base",
-  temperature: 0.2,
-  maxTokens: 1024,
+  model: "deepseek-chat",
+  temperature: 0.1,
+  maxTokens: 1200,
   prompt:
     "Отвечай только по предоставленным фрагментам документов. " +
     "Если ответа в них нет — скажи, что в загруженных документах ответа нет. " +
@@ -20,23 +20,25 @@ export const DEFAULT_SETTINGS = {
 };
 
 export const MODELS = [
-  { id: "rag-base", label: "RAG Base" },
-  { id: "rag-fast", label: "RAG Fast" },
-  { id: "rag-pro", label: "RAG Pro" },
+  { id: "deepseek-chat", label: "DeepSeek Chat" },
+  { id: "deepseek-reasoner", label: "DeepSeek Reasoner" },
 ];
 
 export const GROUP = "group";
+export const DEFAULT_ENTERPRISE = "mielta";
 
 export const ENTERPRISES = [
-  { id: GROUP, name: "Группа компаний «Нефрит»", short: "Группа" },
-  { id: "north", name: "Нефрит-Север", short: "Север" },
-  { id: "south", name: "Нефрит-Юг", short: "Юг" },
-  { id: "logistics", name: "Нефрит-Логистика", short: "Логистика" },
-  { id: "service", name: "Нефрит-Сервис", short: "Сервис" },
+  { id: GROUP, name: "Группа компаний", short: "Группа" },
+  { id: "mielta", name: "Миэлта", short: "Миэлта" },
+  { id: "smartagro", name: "СмартАгро", short: "СмартАгро" },
+  { id: "agrodinamika", name: "Агродинамика", short: "Агродинамика" },
 ];
 
 export const KINDS = ["pdf", "docx", "md", "txt"] as const;
 
 export const API_URL = process.env["NEXT_PUBLIC_API_URL"] ?? "http://localhost:8000";
 
-export const API_MODE = process.env["NEXT_PUBLIC_API_MODE"] === "backend" ? "backend" : "mock";
+export type EnvApiMode = "auto" | "backend" | "mock";
+
+const rawMode = process.env["NEXT_PUBLIC_API_MODE"];
+export const API_MODE: EnvApiMode = rawMode === "backend" || rawMode === "mock" ? rawMode : "auto";
