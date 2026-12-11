@@ -4,6 +4,8 @@ services:
       context: .
       target: prod
     image: ${FRONTEND_IMAGE}
+    # Image tag is local-only; never probe Docker Hub for it.
+    pull_policy: build
     ports:
       - "${FRONTEND_BIND}:${FRONTEND_PORT}:3000"
     environment:
@@ -34,6 +36,8 @@ services:
       context: .
       target: prod
     image: ${FRONTEND_IMAGE}
+    # Image tag is local-only; never probe Docker Hub for it.
+    pull_policy: build
     ports:
       - "${FRONTEND_BIND}:${FRONTEND_PORT}:3000"
     environment:
