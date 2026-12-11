@@ -22,6 +22,20 @@
 
 ## 2. Первый запуск
 
+Самый короткий путь — один скрипт из корня репозитория: он создаёт недостающие
+env-файлы из шаблонов (существующие не перезаписывает) и запускает
+`docker compose up --build`.
+
+```powershell
+.\scripts\up.ps1
+```
+
+```sh
+sh scripts/up.sh
+```
+
+Вручную:
+
 ```powershell
 # из корня репозитория
 Copy-Item infra/.env.example infra/.env
