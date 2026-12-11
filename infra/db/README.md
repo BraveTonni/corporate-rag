@@ -11,6 +11,13 @@ backend при старте, если `AUTO_CREATE_TABLES=true`. Для producti
 
 ## Сброс базы
 
+Если первый старт прервали (Ctrl+C, перезапуск Docker Desktop), `data/pgdata/`
+остаётся полуинициализированным: `PG_VERSION` уже есть, поэтому entrypoint при
+следующем старте пишет `Skipping initialization`, а базы `hackathon` и нужных
+записей `pg_hba.conf` нет. Симптомы: `db` unhealthy, `api` падает с
+`no pg_hba.conf entry` или `database "hackathon" does not exist`. Лечится только
+полным сбросом каталога данных:
+
 ```powershell
 cd infra
 docker compose down

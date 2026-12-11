@@ -9,9 +9,13 @@ services:
       - ./db/data/pgdata:/var/lib/postgresql/data
       - ./db/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
+      # A plain `pg_isready` reports success whenever the server accepts
+      # connections, even if the application database is missing (for example
+      # after an interrupted first initialization). Probe the real database so
+      # `api` waits for a usable cluster instead of crash-looping on it.
       test:
         - CMD-SHELL
-        - "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"
+        - "psql -U ${POSTGRES_USER} -d ${POSTGRES_DB} -tAc 'select 1' >/dev/null || exit 1"
       interval: 5s
       timeout: 5s
       retries: 10
