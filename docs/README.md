@@ -71,7 +71,7 @@ frontend-прототип, инфраструктура Docker Compose и CI/CD.
 
 ## С чего начать
 
-- **Хочу поднять стек:** [infrastructure/operations.md](infrastructure/operations.md) → [infrastructure/compose.md](infrastructure/compose.md).
+- **Хочу поднять стек:** [../README.md](../README.md#быстрый-старт) → [infrastructure/operations.md](infrastructure/operations.md) → [infrastructure/compose.md](infrastructure/compose.md).
 - **Хочу вызвать API:** [backend/api-contract.md](backend/api-contract.md) → [backend/configuration.md](backend/configuration.md).
 - **Разбираюсь, как работает RAG:** [backend/rag.md](backend/rag.md) → [backend/data-model.md](backend/data-model.md).
 - **Подключаю frontend к backend:** [frontend/integration.md](frontend/integration.md).

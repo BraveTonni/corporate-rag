@@ -10,3 +10,4 @@ frontend/**/*.woff binary
 frontend/**/*.woff2 binary
 frontend/**/*.ttf binary
 frontend/**/*.otf binary
+scripts/*.sh text eol=lf

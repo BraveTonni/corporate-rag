@@ -5,6 +5,83 @@ PostgreSQL в Docker, MinerU для разбора документов и RAG-�
 Подсистема знаний реализована послойно: API, сервисы, репозитории, ORM, интеграции
 MinerU/LLM и чистая логика поиска.
 
+## Быстрый старт
+
+### Docker (весь стек одной командой)
+
+Нужен Docker с Compose v2.20+ (см. корневой [README](../README.md)). Из корня
+репозитория:
+
+```powershell
+.\scripts\up.ps1        # Windows PowerShell
+```
+
+```sh
+sh scripts/up.sh        # Linux, macOS, WSL, Git Bash
+```
+
+Скрипт сам создаёт `backend/.env` (и остальные env-файлы) из шаблонов и запускает
+`docker compose up --build`. API будет доступен:
+
+- API: <http://localhost:8000>
+- Swagger: <http://localhost:8000/docs>
+- ReDoc: <http://localhost:8000/redoc>
+- Health: <http://localhost:8000/health>
+
+Можно вручную, если скрипты не подходят:
+
+```powershell
+# из корня репозитория
+Copy-Item infra/.env.example infra/.env
+Copy-Item backend/.env.example backend/.env
+Copy-Item frontend/.env.example frontend/.env
+docker compose up --build
+```
+
+`api` собирается из [`Dockerfile`](Dockerfile), дожидается healthy `db` и
+`seaweedfs`, создаёт таблицы (`AUTO_CREATE_TABLES=true`) и bucket в S3, а затем
+отдаёт HTTP. `POSTGRES_*` и ключи `S3_*` приходят из `infra/.env` через корневой
+compose; `backend/.env` задаёт настройки самого API. Для реальных ответов
+`/ask` заполните `LLM_API_KEY` в `backend/.env` (когда контекст найден, `/ask` без
+ключа вернёт `502`).
+Разбор документов требует доступного MinerU: локальный профиль
+`--profile mineru` (нужен NVIDIA GPU) или внешний `MINERU_API_URL`.
+
+### Локально без Docker
+
+Нужны Python 3.12+ и [uv](https://docs.astral.sh/uv/) (в CI и Docker закреплён
+uv 0.12.5; версия Python в CI — 3.13).
+
+```powershell
+cd backend
+Copy-Item .env.local.example .env
+uv sync
+uv run uvicorn app.main:app --reload
+```
+
+На Linux/macOS вместо `Copy-Item` — `cp .env.local.example .env`.
+
+Локально используется SQLite (`./app.db`), таблицы создаются при старте.
+`DEBUG=true` включает SQL-логи и debug-режим FastAPI.
+`knowledge/external` и `knowledge/processed` создаются автоматически.
+Swagger — <http://localhost:8000/docs>, health — <http://localhost:8000/health>.
+
+Для обработки документов локально нужен доступный MinerU API: укажите его в
+`MINERU_API_URL` (по умолчанию `http://localhost:8001`). Без MinerU загрузка,
+список документов и поиск работают, но обработка нового файла завершится ошибкой.
+
+### Проверки перед коммитом
+
+```powershell
+uv run pytest --cov=app --cov-report=term-missing --cov-fail-under=100
+uv run pyright
+uv run ruff check .
+uv run ruff format --check .
+```
+
+Покрытие `app/` в CI и по правилам репозитория — **100%**, поэтому `pytest`
+запускается с `--cov-fail-under=100`.
+
 ## Структура
 
 ```text
@@ -19,7 +96,7 @@ backend/
 │   │       └── knowledge.py    # документы, поиск, RAG
 │   ├── core/                   # конфиг, исключения, логирование
 │   ├── db/                     # Base, engine, сессии, init_db
-│   ├── integrations/           # MinerU и LLM HTTP-клиенты
+│   ├── integrations/           # MinerU, LLM и S3-клиенты
 │   ├── knowledge/              # storage, parser, chunking, BM25
 │   ├── models/                 # SQLAlchemy-модели
 │   ├── schemas/                # Pydantic-схемы
@@ -29,6 +106,7 @@ backend/
 │   ├── external/               # исходные документы (не коммитятся)
 │   ├── processed/              # результаты MinerU (не коммитятся)
 │   └── README.md
+├── scripts/                    # mineru_batch.py, patch_pip_sbom.py
 ├── tests/                      # pytest + httpx + in-memory SQLite
 ├── AGENTS.md                   # правила работы для агентов
 ├── compose.yaml                # модуль Compose только для API
@@ -41,6 +119,10 @@ backend/
 
 Оркестрация всего стека — в корневом [`../compose.yaml`](../compose.yaml).
 Инфраструктура — в [`../infra`](../infra/README.md).
+Запуск API отдельно через `cd backend && docker compose up --build` требует,
+чтобы `POSTGRES_*` и `S3_*` были заданы в `backend/.env`: модульный compose
+ссылается на них, но шаблон `.env.example` их не содержит (они приходят из
+`infra/.env` при root-запуске).
 
 Направление зависимостей:
 
@@ -56,72 +138,6 @@ HTTP (api) -> services -> repositories -> models/db
 - **integrations** инкапсулируют внешние HTTP-сервисы.
 - **knowledge** — чистая логика хранения, парсинга, чанкинга и BM25.
 - **models** — ORM, **schemas** — контракт API, **core** — настройки и ошибки.
-
-## Локальный запуск
-
-Требуется Python 3.12+ и [uv](https://docs.astral.sh/uv/).
-
-```powershell
-cd backend
-Copy-Item .env.local.example .env
-uv sync
-uv run uvicorn app.main:app --reload
-```
-
-На Linux/macOS: `cp .env.example .env`.
-
-- Swagger: <http://localhost:8000/docs>
-- ReDoc: <http://localhost:8000/redoc>
-- Health: <http://localhost:8000/health>
-
-Локально используется SQLite (`./app.db`), таблицы создаются при старте.
-`DEBUG=true` включает SQL-логи и debug-режим FastAPI.
-`knowledge/external` и `knowledge/processed` создаются автоматически.
-
-Для обработки документов локально нужен доступный MinerU API: укажите его в
-`MINERU_API_URL` (по умолчанию `http://localhost:8001`). Без MinerU загрузка,
-список документов и поиск работают, но обработка нового файла завершится ошибкой.
-
-## Запуск в Docker
-
-Полный стек собирается корневым [`compose.yaml`](../compose.yaml) из модулей
-`infra/` и `backend/`:
-
-```powershell
-cd ..
-Copy-Item infra\.env.example infra\.env
-Copy-Item backend\.env.example backend\.env
-Copy-Item frontend\.env.example frontend\.env
-# заполнить LLM_API_KEY в backend/.env
-docker compose up --build
-```
-
-Поднимаются `api` (порт 8000), `web` (frontend, порт 3000), `db` (PostgreSQL 17),
-`seaweedfs` (S3) и `qdrant`. API дожидается готовности БД и S3 и создаёт
-таблицы/bucket при старте. Данные PostgreSQL лежат в `infra/db/data/pgdata/`,
-объекты S3 — в `infra/seaweedfs/data/`, Qdrant — в `infra/qdrant/data/`, каталог
-`backend/knowledge` монтируется в API.
-
-Запуск с MinerU (нужен NVIDIA GPU и Docker с поддержкой GPU):
-
-```powershell
-docker compose --profile mineru up --build
-```
-
-MinerU собирается из self-contained [`infra/mineru/Dockerfile`](../infra/mineru/Dockerfile):
-официальная база vLLM + MinerU 4.x + скачанные модели. Первый build большой и
-требует интернета; готовый образ можно передать через `MINERU_IMAGE`. Внутри
-compose MinerU доступен как `http://mineru:8000`, снаружи — на
-`http://localhost:8001`.
-
-```powershell
-docker compose down      # остановить
-docker compose down -v   # остановить контейнеры (bind-данные остаются)
-Remove-Item -Recurse -Force infra\db\data\pgdata   # удалить PostgreSQL вручную
-```
-
-Порт API задаётся `API_PORT` (по умолчанию 8000), привязка — `API_BIND`
-(по умолчанию `127.0.0.1`; для доступа из сети используйте `0.0.0.0`).
 
 ## Как работает база знаний
 
@@ -153,11 +169,11 @@ POST /ask    -> те же фрагменты + OpenAI-compatible LLM с цити
 - Если релевантных фрагментов нет, `/ask` возвращает отказ **без вызова LLM**.
   Если LLM считает контекст недостаточным, ответ помечается `insufficient=true`.
 - LLM вызывается только при наличии контекста и настроенных `LLM_BASE_URL` и
-  `LLM_MODEL`. В проекте используется DeepSeek через OpenAI-compatible endpoint
-  `/chat/completions` (`https://api.deepseek.com/v1`, модель `deepseek-chat`).
-  Ключ `LLM_API_KEY` передаётся только через окружение. Ошибки и таймауты
-  провайдера возвращаются как структурированные `502/504`, ключи и тела ответов
-  провайдера не логируются.
+  `LLM_MODEL`; ключ `LLM_API_KEY` нужен для авторизации у провайдера. В проекте
+  используется DeepSeek через OpenAI-compatible endpoint `/chat/completions`
+  (`https://api.deepseek.com/v1`, модель `deepseek-chat`). Ключ передаётся только
+  через окружение. Ошибки и таймауты провайдера возвращаются как
+  структурированные `502/504`, ключи и тела ответов провайдера не логируются.
 - `knowledge/external` и `knowledge/processed` исключены из git и Docker-контекста.
 - S3 (SeaweedFS в compose) хранит durable-копии исходников и ZIP-архивов MinerU;
   локальный `knowledge/` используется как рабочий кэш. Если исходник потерян,
@@ -169,7 +185,7 @@ POST /ask    -> те же фрагменты + OpenAI-compatible LLM с цити
 
 | Метод | Путь | Описание |
 | --- | --- | --- |
-| `GET` | `/health` | Liveness-проверка |
+| `GET` | `/health` | Liveness-проверка (`{"status":"ok","app":...,"version":...}`); не проверяет БД, S3, MinerU и LLM |
 | `GET` | `/` | Краткая информация о сервисе |
 
 ### База знаний
@@ -264,22 +280,25 @@ curl.exe -X POST "http://localhost:8000/api/v1/enterprises/acme/knowledge/ask" `
 | Переменная | По умолчанию | Назначение |
 | --- | --- | --- |
 | `APP_NAME` | `Hackathon API` | Название приложения |
+| `APP_VERSION` | `0.1.0` | Версия приложения в `/health` |
 | `APP_ENV` | `local` | `local`, `test`, `docker`, `production` |
 | `DEBUG` | `false` | SQL-логи и debug-режим |
 | `LOG_LEVEL` | `INFO` | Уровень логирования |
 | `API_V1_PREFIX` | `/api/v1` | Префикс версии API |
 | `DATABASE_URL` | `sqlite+aiosqlite:///./app.db` | DSN SQLAlchemy async |
 | `AUTO_CREATE_TABLES` | `true` | Создавать таблицы при старте |
-| `CORS_ORIGINS` | localhost:5173 | JSON-массив origin'ов |
+| `CORS_ORIGINS` | localhost:3000 и localhost:5173 | JSON-массив origin'ов |
 | `KNOWLEDGE_DIR` | `./knowledge` | Корень raw/processed документов |
 | `KNOWLEDGE_MAX_UPLOAD_BYTES` | 50 МБ | Максимальный размер загрузки |
 | `KNOWLEDGE_CHUNK_SIZE` | `1200` | Размер чанка в символах |
-| `KNOWLEDGE_CHUNK_OVERLAP` | `200` | Перекрытие чанков |
-| `MINERU_API_URL` | `http://localhost:8001` | MinerU V1 API |
+| `KNOWLEDGE_CHUNK_OVERLAP` | `200` | Перекрытие чанков (меньше размера чанка) |
+| `MINERU_API_URL` | `http://localhost:8001` | MinerU V1 API; в Docker — `http://mineru:8000` |
 | `MINERU_API_KEY` | — | Ключ MinerU, если включена авторизация |
+| `MINERU_TIER` | — | Опциональный tier задачи MinerU |
 | `MINERU_TIMEOUT_SECONDS` | `900` | Общий таймаут обработки |
+| `MINERU_POLL_INTERVAL_SECONDS` | `2` | Интервал опроса задачи MinerU |
 | `S3_ENABLED` | `false` | Включить S3-compatible хранилище |
-| `S3_ENDPOINT_URL` | `http://localhost:8333` | S3 endpoint (SeaweedFS) |
+| `S3_ENDPOINT_URL` | `http://localhost:8333` | S3 endpoint (SeaweedFS); в Docker — `http://seaweedfs:8333` |
 | `S3_ACCESS_KEY` | — | S3 access key |
 | `S3_SECRET_KEY` | — | S3 secret key |
 | `S3_BUCKET` | `corporate-rag` | Bucket для документов и архивов |
@@ -295,14 +314,15 @@ curl.exe -X POST "http://localhost:8000/api/v1/enterprises/acme/knowledge/ask" `
 | `LLM_MAX_TOKENS` | `1200` | Максимум токенов ответа |
 
 Docker-переменные API задаются в `backend/.env` (шаблон
-[`backend/.env.example`](.env.example)); общие `POSTGRES_*`/`S3_*` и настройки
-инфраструктуры — в [`infra/.env.example`](../infra/.env.example). Корневой
-оркестратор читает оба файла.
+[`backend/.env.example`](.env.example)); локальный запуск — в
+[`backend/.env.local.example`](.env.local.example). Общие `POSTGRES_*`/`S3_*` и
+настройки инфраструктуры — в [`infra/.env.example`](../infra/.env.example).
+Корневой оркестратор подключает эти файлы; отдельный корневой `.env` не нужен.
 
 ## Тесты и линтер
 
 ```powershell
-uv run pytest
+uv run pytest --cov=app --cov-report=term-missing --cov-fail-under=100
 uv run pyright
 uv run ruff check .
 uv run ruff format --check .
@@ -313,14 +333,16 @@ Ruff включает правила PEP8 (`E`, `W`, `E501`). Тесты исп�
 in-memory SQLite, временный каталог knowledge и подменяют MinerU/LLM/S3, поэтому
 не ходят в сеть и не затрагивают реальные данные.
 Каждый тест оформлен по принципу AAA: Arrange → Act → Assert.
+Покрытие `app/` должно быть 100% — это проверяет и CI.
 
 ## CI/CD
 
 Workflow GitHub Actions: [`.github/workflows/backend-ci.yml`](../.github/workflows/backend-ci.yml).
 
-- запускается на push в `backend` и pull request при изменениях в `backend/**`,
-  `infra/**` или корневом `compose.yaml`;
-- ставит uv, зависимости, запускает `ruff`, `pyright` и `pytest`;
+- запускается на push в `main`/`backend` и pull request при изменениях в
+  `backend/**`, `frontend/**`, `infra/**`, корневом `compose.yaml` или workflow;
+- ставит uv, зависимости, запускает `ruff`, `pyright` и `pytest` с гейтом
+  покрытия 100%;
 - проверяет `docker compose -f compose.yaml config` с модульными env-файлами,
   собирает Docker-образ API;
 - сканирует образ через **Trivy** (`CRITICAL,HIGH`, `ignore-unfixed`), а конфигурацию
