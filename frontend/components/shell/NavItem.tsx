@@ -24,7 +24,7 @@ export function NavItem({ href, label, icon: Icon, onNavigate }: Props) {
       className={cn(
         "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors",
         "focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none",
-        active ? "bg-accent-soft font-medium text-accent-soft-foreground" : "text-muted hover:bg-subtle hover:text-ink",
+        active ? "bg-subtle font-medium text-ink" : "text-ink-muted hover:bg-subtle hover:text-ink",
       )}
     >
       <Icon className="size-4 shrink-0" />

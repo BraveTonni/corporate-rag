@@ -15,11 +15,11 @@ export function MetaGrid({ doc }: { doc: Doc }) {
   ];
 
   return (
-    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-3 border-y border-line py-4 sm:grid-cols-4">
       {rows.map((row) => (
-        <div key={row.label} className="rounded-xl border border-line bg-layer-1 px-3 py-2">
+        <div key={row.label}>
           <dt className="text-[11px] text-muted">{row.label}</dt>
-          <dd className="mt-0.5 truncate text-[13px] font-medium">{row.value}</dd>
+          <dd className="mt-0.5 truncate text-[13px] font-medium tabular-nums">{row.value}</dd>
         </div>
       ))}
     </dl>
