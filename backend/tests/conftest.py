@@ -9,6 +9,9 @@ os.environ["APP_ENV"] = "test"
 os.environ["S3_ENABLED"] = "false"
 os.environ["DATABASE_URL"] = "sqlite+aiosqlite://"
 os.environ["LLM_API_KEY"] = ""
+# Hundreds of test requests share one client IP; rate limiting is exercised
+# separately in dedicated middleware tests with its own app instance.
+os.environ["RATE_LIMIT_PER_MINUTE"] = "0"
 
 import pytest
 from httpx import ASGITransport, AsyncClient

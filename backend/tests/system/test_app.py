@@ -140,3 +140,29 @@ def test_create_app_configures_metadata_and_routes(monkeypatch: pytest.MonkeyPat
     routes = schema["paths"]
     assert "/health" in routes
     assert any(path.startswith("/api/v1") for path in routes)
+
+
+def test_create_app_hides_api_docs_in_production(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Arrange: the public schema must not be reachable in production.
+    monkeypatch.setattr(main_module.settings, "app_env", "production")
+
+    # Act
+    application = main_module.create_app()
+
+    # Assert
+    assert application.docs_url is None
+    assert application.redoc_url is None
+    assert application.openapi_url is None
+
+
+def test_create_app_serves_api_docs_outside_production(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Arrange
+    monkeypatch.setattr(main_module.settings, "app_env", "test")
+
+    # Act
+    application = main_module.create_app()
+
+    # Assert
+    assert application.docs_url == "/docs"
+    assert application.redoc_url == "/redoc"
+    assert application.openapi_url == "/openapi.json"

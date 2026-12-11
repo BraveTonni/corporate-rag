@@ -41,6 +41,12 @@ class Settings(BaseSettings):
         ]
     )
 
+    # Shared API key for programmatic access. Empty disables authentication
+    # (acceptable for loopback-only development); production requires it.
+    api_key: str | None = None
+    # Per-client request budget per minute; 0 disables rate limiting.
+    rate_limit_per_minute: int = Field(default=120, ge=0, le=10000)
+
     # Knowledge base and document processing.
     knowledge_dir: Path = Path("./knowledge")
     mineru_api_url: str | None = "http://localhost:8001"
@@ -91,6 +97,7 @@ class Settings(BaseSettings):
         "llm_base_url",
         "llm_api_key",
         "llm_model",
+        "api_key",
         mode="before",
     )
     @classmethod
@@ -118,6 +125,17 @@ class Settings(BaseSettings):
             ]
             if missing:
                 raise ValueError(f"Missing S3 settings: {', '.join(missing)}")
+        return self
+
+    @model_validator(mode="after")
+    def validate_security(self) -> "Settings":
+        """Enforce baseline web security posture."""
+        if "*" in self.cors_origins:
+            raise ValueError("CORS_ORIGINS must list explicit origins; '*' is not allowed")
+        if self.debug and self.app_env not in ("local", "test"):
+            self.debug = False
+        if self.app_env == "production" and not self.api_key:
+            raise ValueError("API_KEY is required when APP_ENV is 'production'")
         return self
 
 

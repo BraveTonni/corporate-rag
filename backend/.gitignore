@@ -24,3 +24,6 @@ knowledge/processed/*
 
 # Evaluation artifacts (may quote internal documentation)
 results/
+
+# Internal MinerU processing queue (real document inventory)
+scripts/mineru_pending.txt

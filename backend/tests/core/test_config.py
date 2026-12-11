@@ -103,3 +103,73 @@ def test_get_settings_is_cached() -> None:
     # Assert
     assert first is second
     get_settings.cache_clear()
+
+
+def test_settings_reject_wildcard_cors_origins() -> None:
+    # Arrange
+    overrides = {"cors_origins": ["*"]}
+
+    # Act
+    with pytest.raises(ValidationError, match="CORS_ORIGINS"):
+        Settings(_env_file=None, **overrides)  # type: ignore[arg-type]
+
+    # Assert
+    # A wildcard origin combined with browser requests would expose the API
+    # to any website; explicit origins are mandatory.
+
+
+def test_settings_force_debug_off_outside_local_and_test() -> None:
+    # Arrange
+    overrides = {"app_env": "docker", "debug": True}
+
+    # Act
+    settings = Settings(_env_file=None, **overrides)  # type: ignore[arg-type]
+
+    # Assert
+    assert settings.debug is False
+
+
+def test_settings_keep_debug_in_local_and_test() -> None:
+    # Arrange
+    overrides = {"app_env": "local", "debug": True}
+
+    # Act
+    settings = Settings(_env_file=None, **overrides)  # type: ignore[arg-type]
+
+    # Assert
+    assert settings.debug is True
+
+
+def test_settings_require_api_key_in_production() -> None:
+    # Arrange
+    overrides = {"app_env": "production", "api_key": None}
+
+    # Act
+    with pytest.raises(ValidationError, match="API_KEY"):
+        Settings(_env_file=None, **overrides)  # type: ignore[arg-type]
+
+    # Assert
+    # The API must refuse to boot into production without authentication.
+
+
+def test_settings_accept_production_with_api_key() -> None:
+    # Arrange
+    overrides = {"app_env": "production", "api_key": "secret-value", "debug": True}
+
+    # Act
+    settings = Settings(_env_file=None, **overrides)  # type: ignore[arg-type]
+
+    # Assert
+    assert settings.api_key == "secret-value"
+    assert settings.debug is False
+
+
+def test_settings_parse_blank_api_key_as_none() -> None:
+    # Arrange
+    overrides = {"api_key": "   "}
+
+    # Act
+    settings = Settings(_env_file=None, **overrides)  # type: ignore[arg-type]
+
+    # Assert
+    assert settings.api_key is None

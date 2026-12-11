@@ -21,11 +21,11 @@ import time
 import zipfile
 from pathlib import Path
 
-BACKEND = Path(r"C:\Users\user\Desktop\Code\hackaton\backend")
+BACKEND = Path(__file__).resolve().parent.parent
 EXTERNAL = BACKEND / "knowledge" / "external"
 PROCESSED = BACKEND / "knowledge" / "processed"
-RUN_DIR = Path(r"C:\Users\user\AppData\Local\mineru-run")
-KIT = Path(r"C:\Users\user\AppData\Local\mineru-venv\Scripts\mineru-kit.exe")
+RUN_DIR = Path(os.environ.get("MINERU_RUN_DIR", Path.home() / ".mineru-run"))
+KIT = Path(os.environ.get("MINERU_KIT", "mineru-kit"))
 REPORT = PROCESSED / "_run_report.json"
 DOC_EXT = {".pdf", ".docx", ".xlsx", ".xls", ".doc", ".pptx", ".ppt"}
 
@@ -140,7 +140,7 @@ def process_one(
     env = dict(os.environ)
     env.update(
         {
-            "MINERU_HOME": r"C:\Users\user\AppData\Local\mineru-run\home",
+            "MINERU_HOME": str(RUN_DIR / "home"),
             "MINERU_MODEL_SOURCE": "modelscope",
             "MINERU_UPDATE_CHECK_ENABLED": "false",
             "PYTHONIOENCODING": "utf-8",
