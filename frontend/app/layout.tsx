@@ -21,7 +21,7 @@ const mono = JetBrains_Mono({
 export const metadata: Metadata = {
   applicationName: "RAG Studio",
   metadataBase: new URL(process.env["NEXT_PUBLIC_SITE_URL"] ?? "http://localhost:3000"),
-  title: "RAG Studio — ответы по документам Миэлты, СмартАгро и Агродинамики",
+  title: "RAG Studio — ответы по документам группы компаний",
   description: "Вопросы на естественном языке по документам предприятий и группы компаний с цитатами на источники",
   manifest: "/manifest.json",
   appleWebApp: { capable: true, title: "RAG Studio", statusBarStyle: "black-translucent" },
