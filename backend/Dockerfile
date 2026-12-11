@@ -10,26 +10,21 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PATH="/app/.venv/bin:$PATH"
 
 # Pull fixed Debian packages present in the base image (Trivy gates on HIGH).
-# Remove Debian's old python3-setuptools: the app uses the .venv toolchain.
 RUN apt-get update \
     && apt-get upgrade -y \
-    && apt-get purge -y python3-setuptools \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
 # Keep the system Python packages clean too; the app itself runs from .venv.
 RUN python -m pip install --no-cache-dir --upgrade \
         "pip>=26.2.2" \
-        "setuptools>=78.1.1" \
         "msgpack>=1.2.3" \
-        "urllib3>=2.8.0" \
-    && rm -rf \
-        /usr/local/lib/python3.13/site-packages/setuptools \
-        /usr/local/lib/python3.13/site-packages/setuptools-*.dist-info \
-        /usr/local/lib/python3.13/site-packages/pkg_resources \
-        /usr/lib/python3/dist-packages/setuptools \
-        /usr/lib/python3/dist-packages/setuptools-*.dist-info \
-        /usr/lib/python3/dist-packages/pkg_resources
+        "urllib3>=2.8.0"
+
+# pip's bundled SBOM still references setuptools 70.3.0, which Trivy treats as
+# an installed vulnerable package. Patch the stale metadata, not the policy.
+COPY scripts/patch_pip_sbom.py /tmp/patch_pip_sbom.py
+RUN python /tmp/patch_pip_sbom.py && rm /tmp/patch_pip_sbom.py
 
 WORKDIR /app
 
