@@ -4,6 +4,8 @@ out
 build
 notes
 .shots
+.verify
+lib/sdk/generated
 AGENTS.md
 next-env.d.ts
 package-lock.json
