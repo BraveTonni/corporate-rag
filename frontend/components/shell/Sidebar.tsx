@@ -28,10 +28,10 @@ export function Sidebar({ onNavigate }: Props) {
 
       <div className="px-3">
         <Button
-          variant="primary"
+          variant="secondary"
           size="sm"
           fullWidth
-          className="spring-press"
+          className="press justify-start"
           onPress={() => {
             newThread();
             onNavigate?.();
@@ -42,7 +42,7 @@ export function Sidebar({ onNavigate }: Props) {
         </Button>
       </div>
 
-      <nav className="mt-3 flex flex-col gap-1 px-2">
+      <nav className="mt-3 flex flex-col gap-0.5 px-2">
         <NavItem href="/" label="Чат" icon={MessageSquare} onNavigate={onNavigate} />
         <NavItem href="/sources" label="База знаний" icon={Database} onNavigate={onNavigate} />
         <NavItem href="/settings" label="Настройки" icon={Settings} onNavigate={onNavigate} />
@@ -51,12 +51,12 @@ export function Sidebar({ onNavigate }: Props) {
       <Separator className="my-3" />
 
       <div className="flex items-center justify-between px-4 pb-1">
-        <span className="text-[11px] font-medium tracking-wide text-muted uppercase">История</span>
+        <span className="text-[11px] text-muted">История</span>
         {threads.length ? (
           <button
             type="button"
             onClick={clearHistory}
-            className="text-[11px] text-muted transition-colors hover:text-danger"
+            className="text-[11px] text-muted transition-colors hover:text-danger focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
           >
             Очистить
           </button>
@@ -80,7 +80,7 @@ export function Sidebar({ onNavigate }: Props) {
                     openThread(thread.id);
                     onNavigate?.();
                   }}
-                  className="min-w-0 flex-1 truncate px-2.5 py-1.5 text-left text-[13px] focus-visible:outline-none"
+                  className="min-w-0 flex-1 truncate px-2.5 py-2 text-left text-[13px] focus-visible:outline-none"
                 >
                   {thread.title}
                 </button>
@@ -88,7 +88,7 @@ export function Sidebar({ onNavigate }: Props) {
                   type="button"
                   aria-label="Удалить диалог"
                   onClick={() => removeThread(thread.id)}
-                  className="mr-1 grid size-6 shrink-0 place-items-center rounded opacity-0 transition-opacity group-hover:opacity-100 hover:text-danger focus-visible:opacity-100"
+                  className="mr-1 grid size-6 shrink-0 place-items-center rounded text-muted opacity-0 transition-opacity group-hover:opacity-100 hover:text-danger focus-visible:opacity-100"
                 >
                   <Trash2 className="size-3.5" />
                 </button>
@@ -96,16 +96,14 @@ export function Sidebar({ onNavigate }: Props) {
             ))}
           </div>
         ) : (
-          <p className="px-2.5 py-2 text-[12px] leading-relaxed text-muted">
-            Здесь появятся ваши диалоги. Задайте первый вопрос.
-          </p>
+          <p className="px-2.5 py-2 text-[12px] leading-relaxed text-muted">Диалоги появятся после первого вопроса.</p>
         )}
       </ScrollShadow>
 
       <div className="shrink-0 border-t border-line px-4 py-3">
-        <div className="flex items-center justify-between text-[11px] text-muted">
+        <div className="flex items-center justify-between font-mono text-[10px] text-muted tabular-nums">
           <span>
-            Документов: {ready} из {docs.length}
+            {ready} / {docs.length} документов
           </span>
           <span>{plural(threads.length, "диалог", "диалога", "диалогов")}</span>
         </div>

@@ -3,11 +3,11 @@ import type { DocStatus } from "@/lib/types";
 import { percent } from "@/lib/format";
 
 const MAP = {
-  queued: { label: "В очереди", icon: Clock, className: "bg-subtle text-muted" },
-  processing: { label: "Индексация", icon: Loader2, className: "bg-warning-soft text-warning-soft-foreground" },
-  ready: { label: "Готов", icon: Check, className: "bg-success-soft text-success-soft-foreground" },
-  failed: { label: "Ошибка", icon: TriangleAlert, className: "bg-danger-soft text-danger-soft-foreground" },
-  stale: { label: "Устарел", icon: RefreshCw, className: "bg-warning-soft text-warning-soft-foreground" },
+  queued: { label: "В очереди", icon: Clock, tone: "text-muted" },
+  processing: { label: "Индексация", icon: Loader2, tone: "text-warning" },
+  ready: { label: "Готов", icon: Check, tone: "text-success" },
+  failed: { label: "Ошибка", icon: TriangleAlert, tone: "text-danger" },
+  stale: { label: "Устарел", icon: RefreshCw, tone: "text-warning" },
 } as const;
 
 export function StatusBadge({ status, progress }: { status: DocStatus; progress?: number }) {
@@ -15,13 +15,11 @@ export function StatusBadge({ status, progress }: { status: DocStatus; progress?
   const Icon = item.icon;
 
   return (
-    <span
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-medium ${item.className}`}
-    >
-      <Icon className={status === "processing" ? "size-3 animate-spin" : "size-3"} />
-      {item.label}
+    <span className="inline-flex shrink-0 items-center gap-1.5 text-[11px]">
+      <Icon className={`size-3.5 ${item.tone} ${status === "processing" ? "animate-spin" : ""}`} />
+      <span className="text-ink-secondary">{item.label}</span>
       {status === "processing" && progress !== undefined ? (
-        <span className="tabular-nums">{percent(progress / 100)}</span>
+        <span className="font-mono text-[10px] text-muted tabular-nums">{percent(progress / 100)}</span>
       ) : null}
     </span>
   );

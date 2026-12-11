@@ -8,40 +8,23 @@
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-ink: var(--ink);
+  --color-ink-secondary: var(--ink-secondary);
   --color-ink-muted: var(--ink-muted);
 
   --font-sans:
-    "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    var(--font-plex), "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: var(--font-jet), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --ease-spring: linear(
-    0,
-    0.006,
-    0.025 2.8%,
-    0.101 6.1%,
-    0.539 18.9%,
-    0.721 25.3%,
-    0.849 31.5%,
-    0.937 38.1%,
-    0.968 41.8%,
-    0.991 45.7%,
-    1.006 50.1%,
-    1.015 55%,
-    1.017 63.9%,
-    1.001
-  );
-  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
-
-  --animate-rise: rise var(--duration-slow) var(--ease-spring) both;
-  --animate-fade: fade var(--duration-base) var(--ease-out-soft) both;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-rise: rise var(--duration-slow) var(--ease-out) both;
+  --animate-fade: fade var(--duration-base) var(--ease-out) both;
   --animate-caret: caret 1.1s step-end infinite;
-  --animate-stream: stream 1.8s ease-in-out infinite;
 }
 
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.992);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -64,70 +47,62 @@
   }
 }
 
-@keyframes stream {
-  0%,
-  100% {
-    opacity: 0.55;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
 :root,
 .light,
 [data-theme="light"] {
   color-scheme: light;
 
-  --ink: oklch(0.245 0.018 265);
-  --ink-muted: oklch(0.53 0.02 265);
-  --layer-canvas: oklch(0.975 0.004 265);
+  --ink: oklch(0.24 0.012 245);
+  --ink-secondary: oklch(0.42 0.012 245);
+  --ink-muted: oklch(0.54 0.012 245);
+  --layer-canvas: oklch(0.973 0.003 245);
   --layer-1: oklch(1 0 0);
-  --layer-2: oklch(0.955 0.005 265);
+  --layer-2: oklch(0.95 0.004 245);
   --layer-3: oklch(1 0 0);
-  --subtle: oklch(0.245 0.018 265 / 6%);
-  --subtle-hover: oklch(0.245 0.018 265 / 10%);
-  --line: oklch(0.91 0.006 265);
-  --line-strong: oklch(0.83 0.012 265);
-  --brand: oklch(0.53 0.2 272);
+  --subtle: oklch(0.24 0.012 245 / 6%);
+  --subtle-hover: oklch(0.24 0.012 245 / 10%);
+  --line: oklch(0.24 0.012 245 / 11%);
+  --line-strong: oklch(0.24 0.012 245 / 18%);
+  --brand: oklch(0.45 0.09 180);
   --brand-ink: oklch(0.99 0 0);
-  --positive: oklch(0.55 0.15 158);
+  --positive: oklch(0.52 0.15 148);
   --positive-ink: oklch(0.99 0 0);
-  --attention: oklch(0.66 0.15 72);
-  --warning-ink: oklch(0.2 0.02 265);
-  --critical: oklch(0.55 0.2 24);
+  --attention: oklch(0.62 0.15 72);
+  --warning-ink: oklch(0.99 0 0);
+  --critical: oklch(0.52 0.2 25);
   --critical-ink: oklch(0.99 0 0);
-  --info: oklch(0.54 0.13 230);
-  --backdrop: oklch(0.2 0.02 265 / 45%);
-  --shadow-card: 0 0 0 1px oklch(0.245 0.018 265 / 6%), 0 1px 2px oklch(0.245 0.018 265 / 6%);
-  --shadow-pop: 0 2px 8px oklch(0.245 0.018 265 / 8%), 0 16px 40px -12px oklch(0.245 0.018 265 / 22%);
+  --info: oklch(0.5 0.12 250);
+  --backdrop: oklch(0.16 0.01 245 / 45%);
+  --shadow-card: 0 1px 2px oklch(0.24 0.012 245 / 6%);
+  --shadow-pop: 0 2px 8px oklch(0.24 0.012 245 / 8%), 0 16px 40px -12px oklch(0.24 0.012 245 / 22%);
 }
 
 .dark,
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --ink: oklch(0.965 0.004 265);
-  --ink-muted: oklch(0.73 0.02 265);
-  --layer-canvas: oklch(0.16 0.012 265);
-  --layer-1: oklch(0.198 0.014 265);
-  --layer-2: oklch(0.23 0.016 265);
-  --layer-3: oklch(0.265 0.018 265);
-  --subtle: oklch(1 0 0 / 7%);
-  --subtle-hover: oklch(1 0 0 / 11%);
-  --line: oklch(0.31 0.018 265);
-  --line-strong: oklch(0.4 0.022 265);
-  --brand: oklch(0.74 0.16 272);
-  --brand-ink: oklch(0.17 0.03 272);
-  --positive: oklch(0.76 0.16 158);
-  --positive-ink: oklch(0.17 0.02 158);
-  --attention: oklch(0.82 0.14 78);
-  --warning-ink: oklch(0.2 0.02 78);
-  --critical: oklch(0.67 0.2 24);
+  --ink: oklch(0.96 0.004 245);
+  --ink-secondary: oklch(0.84 0.008 245);
+  --ink-muted: oklch(0.72 0.012 245);
+  --layer-canvas: oklch(0.165 0.008 245);
+  --layer-1: oklch(0.198 0.009 245);
+  --layer-2: oklch(0.23 0.01 245);
+  --layer-3: oklch(0.265 0.011 245);
+  --subtle: oklch(1 0 0 / 6%);
+  --subtle-hover: oklch(1 0 0 / 10%);
+  --line: oklch(1 0 0 / 9%);
+  --line-strong: oklch(1 0 0 / 15%);
+  --brand: oklch(0.74 0.105 180);
+  --brand-ink: oklch(0.18 0.03 180);
+  --positive: oklch(0.77 0.15 148);
+  --positive-ink: oklch(0.18 0.03 148);
+  --attention: oklch(0.82 0.14 80);
+  --warning-ink: oklch(0.2 0.03 80);
+  --critical: oklch(0.69 0.17 25);
   --critical-ink: oklch(0.17 0 0);
-  --info: oklch(0.74 0.12 225);
-  --backdrop: oklch(0.08 0 0 / 60%);
-  --shadow-card: 0 0 0 1px oklch(1 0 0 / 8%), 0 1px 2px oklch(0 0 0 / 40%);
+  --info: oklch(0.74 0.11 250);
+  --backdrop: oklch(0.06 0.004 245 / 65%);
+  --shadow-card: 0 0 0 1px oklch(1 0 0 / 8%);
   --shadow-pop: 0 0 0 1px oklch(1 0 0 / 10%), 0 20px 48px -16px oklch(0 0 0 / 70%);
 }
 
@@ -157,9 +132,9 @@
   --accent: var(--brand);
   --accent-foreground: var(--brand-ink);
   --accent-hover: color-mix(in oklab, var(--brand) 88%, var(--ink) 12%);
-  --accent-soft: color-mix(in oklab, var(--brand) 14%, transparent);
-  --accent-soft-hover: color-mix(in oklab, var(--brand) 20%, transparent);
-  --accent-soft-foreground: color-mix(in oklab, var(--brand) 78%, var(--ink) 22%);
+  --accent-soft: color-mix(in oklab, var(--brand) 13%, transparent);
+  --accent-soft-hover: color-mix(in oklab, var(--brand) 19%, transparent);
+  --accent-soft-foreground: color-mix(in oklab, var(--brand) 72%, var(--ink) 28%);
 
   --success: var(--positive);
   --success-foreground: var(--positive-ink);
@@ -182,7 +157,7 @@
   --danger-soft-hover: color-mix(in oklab, var(--critical) 20%, transparent);
   --danger-soft-foreground: color-mix(in oklab, var(--critical) 78%, var(--ink) 22%);
 
-  --default: color-mix(in oklab, var(--ink) 8%, var(--layer-1));
+  --default: color-mix(in oklab, var(--ink) 7%, var(--layer-1));
   --default-foreground: var(--ink);
   --fill: var(--subtle);
   --fill-hover: var(--subtle-hover);
@@ -190,17 +165,19 @@
   --field-background: var(--layer-1);
   --field-foreground: var(--ink);
   --field-placeholder: var(--ink-muted);
-  --field-border: transparent;
-  --field-hover: var(--layer-2);
+  --field-border: var(--line);
+  --field-border-hover: var(--line-strong);
+  --field-border-focus: var(--brand);
+  --field-hover: var(--layer-1);
   --field-focus: var(--layer-1);
   --focus: var(--brand);
-  --link: var(--ink);
+  --link: var(--brand);
 
   --surface-shadow: var(--shadow-card);
   --overlay-shadow: var(--shadow-pop);
-  --field-shadow: var(--shadow-card);
+  --field-shadow: none;
 
-  --radius: 0.625rem;
+  --radius: 0.5rem;
   --radius-field: 0.5rem;
   --border-width: 1px;
   --scrollbar-thumb: color-mix(in oklch, var(--ink) 18%, transparent);
@@ -214,7 +191,7 @@ html {
 }
 
 ::selection {
-  background: color-mix(in oklab, var(--brand) 30%, transparent);
+  background: color-mix(in oklab, var(--brand) 28%, transparent);
 }
 
 * {
@@ -222,50 +199,74 @@ html {
 }
 
 @layer utilities {
-  .spring-press {
+  .press {
     transition:
-      transform var(--duration-fast) var(--ease-spring),
-      background-color var(--duration-fast) var(--ease-out-soft),
-      border-color var(--duration-fast) var(--ease-out-soft);
+      transform var(--duration-fast) var(--ease-out),
+      background-color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out);
   }
 
-  .spring-press:active {
-    transform: scale(0.97);
+  .press:active {
+    transform: scale(0.98);
   }
 
-  .spring-lift {
-    transition:
-      transform var(--duration-base) var(--ease-spring),
-      border-color var(--duration-fast) var(--ease-out-soft),
-      background-color var(--duration-fast) var(--ease-out-soft);
+  .stagger {
+    animation: var(--animate-rise);
   }
+}
 
-  .spring-lift:hover {
-    transform: translateY(-1px);
-  }
+.sources-panel {
+  width: 0;
+  overflow: hidden;
+  transition: width var(--duration-slow) var(--ease-out);
+}
+
+.sources-panel[data-open="true"] {
+  width: 340px;
+}
+
+.sources-panel > * {
+  width: 340px;
+}
+
+.sources-inner {
+  opacity: 0;
+  transform: translateX(8px);
+  transition:
+    opacity var(--duration-base) var(--ease-out),
+    transform var(--duration-base) var(--ease-out);
+}
+
+.sources-panel[data-open="true"] .sources-inner {
+  opacity: 1;
+  transform: none;
 }
 
 .caret {
   animation: var(--animate-caret);
 }
 
-.stream-line {
-  animation: var(--animate-stream);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .caret,
-  .stream-line {
+  .stagger,
+  .animate-rise,
+  .animate-fade {
     animation: none;
   }
 
-  .spring-press,
-  .spring-lift {
+  .press,
+  .sources-panel,
+  .sources-inner {
     transition: none;
   }
 
-  .spring-press:active,
-  .spring-lift:hover {
+  .press:active {
+    transform: none;
+  }
+
+  .sources-inner {
+    opacity: 1;
     transform: none;
   }
 }
