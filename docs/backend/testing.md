@@ -12,11 +12,13 @@ SQLite, временный каталог `knowledge/`, подмена внеш�
 | --- | --- |
 | `pytest` | `pyproject.toml`: `testpaths = ["tests"]`, `pythonpath = ["."]`, `asyncio_mode = "auto"`, `asyncio_default_fixture_loop_scope = "function"`, `addopts = "-q"` |
 | `pytest-asyncio` | async-тесты без явных маркеров в большинстве файлов |
+| `pytest-cov` | добавлен в dev-зависимости (`>=7.1.0`); coverage-конфиг, порог и CI-команда не заданы |
 | `httpx` | `AsyncClient` + `ASGITransport(app=app)` — запросы к приложению без сети |
 | `pyright` | `include = ["app"]`, `typeCheckingMode = "strict"`, Python 3.13 |
 | `ruff` | line-length 100, правила `E`, `W`, `F`, `I`, `B`, `UP`, `E501`; `ruff format` |
 
-Зависимости dev-группы: `pyright`, `pytest`, `pytest-asyncio`, `ruff`.
+Зависимости dev-группы: `pyright`, `pytest`, `pytest-asyncio`, `pytest-cov`,
+`ruff`.
 
 ---
 
@@ -32,8 +34,9 @@ uv run ruff format --check .
 ```
 
 В CI (`.github/workflows/backend-ci.yml`) выполняются те же команды в job
-`quality` после `uv sync --frozen`. Фактический результат последнего запуска в
-этой документации не подтверждён; см. [../ci-cd.md](../ci-cd.md).
+`quality` после `uv sync --frozen`; coverage в CI не запускается. Фактический
+результат последнего запуска в этой документации не подтверждён; см.
+[../ci-cd.md](../ci-cd.md).
 
 ---
 
@@ -91,7 +94,7 @@ async def test_health(client: AsyncClient) -> None:
 
 ## 5. Что покрыто
 
-Всего на коммите `f356d73` — **80 test-функций** (parametrize добавляет
+Всего на коммите `648da1a` — **80 test-функций** (parametrize добавляет
 дополнительные кейсы).
 
 | Файл | Кол-во | Что проверяет |
@@ -127,7 +130,7 @@ async def test_health(client: AsyncClient) -> None:
 | Конкурентность и гонки | нет нагрузочных и многопоточных тестов |
 | Аутентификация/авторизация | отсутствует в коде |
 | Frontend | отдельного набора тестов нет; см. [../frontend/README.md](../frontend/README.md) |
-| Покрытие (coverage) | `pytest-cov` не подключён, порог покрытия не задан, метрика не собирается |
+| Покрытие (coverage) | `pytest-cov` добавлен в dev-зависимости, но порог покрытия не задан, конфигурации нет, CI coverage не запускает |
 | Линт/типы frontend | проверки frontend — в отдельном CI workflow |
 
 ---
@@ -166,7 +169,8 @@ async def test_health(client: AsyncClient) -> None:
 
 ## 9. Требует уточнения
 
-- Заявленное в README «покрытие» не измеряется: конфигурации coverage нет.
+- Заявленное в README «покрытие» не измеряется: `pytest-cov` установлен, но
+  конфигурации coverage, порога и команды в CI нет.
 - `pyright` не проверяет `tests/`, поэтому типы в тестах контролируются только
   pytest/ruff.
 - Тесты не проверяют поведение на PostgreSQL, который используется в Docker.

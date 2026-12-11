@@ -9,10 +9,11 @@ Mermaid-схемы, никаких бинарных артефактов и вн
 backend, PostgreSQL, SeaweedFS S3, Qdrant, MinerU и DeepSeek, а также Next.js
 frontend-прототип, инфраструктура Docker Compose и CI/CD.
 
-**Состояние кода, по которому проверена документация:** ветка `main` /
-`docs`, коммит `f356d73` (`ci(deps): target Dependabot at main and add frontend
-ecosystems`). Код на ветке `docs` совпадает с `main` на момент создания
-документации.
+**Состояние кода, по которому проверена документация:** ветка `main`, коммит
+`648da1a` (`chore(backend): add pytest-cov for coverage gates`). Документация
+влита в `main` merge-коммитом `c586550`; на момент создания она проверялась по
+коммиту `f356d73`, после чего в `main` добавилась только dev-зависимость
+`pytest-cov`.
 
 ---
 

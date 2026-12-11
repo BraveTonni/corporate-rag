@@ -205,7 +205,7 @@ docker compose --profile prod up --build       # prod-профиль
 - Заметки относят фронтенд к 4 предприятиям + группе; фактически в `config.ts`
   пять записей: `group`, `north`, `south`, `logistics`, `service`.
 - `frontend/notes/12-backend-integration.md` описывает состояние backend на
-  коммите `2e1ef93`; текущая ветка — `f356d73`.
+  коммите `2e1ef93`; актуальный код проверен на коммите `648da1a`.
 - Поведение профилей compose `web`/`dev`/`prod` на одном порту требует проверки.
 
 ---
