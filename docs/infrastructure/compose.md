@@ -65,7 +65,7 @@ flowchart TB
 
 | Сервис | Образ/сборка | Порты | Том | Healthcheck |
 | --- | --- | --- | --- | --- |
-| `db` | `${POSTGRES_IMAGE}` (пример: `postgres:17-alpine`) | не публикуется | `./db/data/pgdata:/var/lib/postgresql/data`, `./db/init:/docker-entrypoint-initdb.d:ro` | `pg_isready -U $POSTGRES_USER -d $POSTGRES_DB`, 5/5/10 |
+| `db` | `${POSTGRES_IMAGE}` (пример: `postgres:17-alpine`) | не публикуется | `./db/data/pgdata:/var/lib/postgresql/data`, `./db/init:/docker-entrypoint-initdb.d:ro` | `psql -U $POSTGRES_USER -d $POSTGRES_DB -tAc 'select 1'`, 5/5/10 |
 | `seaweedfs` | `${SEAWEEDFS_IMAGE}`, `weed mini -dir=/data` | `${S3_BIND}:${S3_PORT}:8333` | `./seaweedfs/data:/data` | `nc -z 127.0.0.1 8333`, 5/3/20, start 10 |
 | `qdrant` | `${QDRANT_IMAGE}` | `${QDRANT_BIND}:${QDRANT_HTTP_PORT}:6333`, `...:${QDRANT_GRPC_PORT}:6334` | `./qdrant/data:/qdrant/storage` | TCP `/dev/tcp/127.0.0.1/6333`, 5/3/20, start 10 |
 | `mineru` | build `./mineru` (`MINERU_VERSION`, `MINERU_BASE_IMAGE`) | `${MINERU_BIND}:${MINERU_PORT}:8000` | нет | `curl /v1/health`, 15/5/20, start 120; профиль `mineru`; GPU reservation |

@@ -208,6 +208,7 @@ sh scripts/up.sh
 | `docker compose` не видит переменные, `env file ... not found` | не созданы env-файлы — запустите `scripts/up.*` или скопируйте шаблоны вручную |
 | `compose ... include` не поддерживается | старый Compose — обновите до v2.20+ |
 | `docker compose up` не стартует, порт занят | занят 3000/8000/8333/6333 — измените `*_PORT` в env или остановите процесс |
+| `db` unhealthy или `api` падает в цикле с `no pg_hba.conf entry` / `database "hackathon" does not exist` | прерванная первая инициализация PostgreSQL: `infra/db/data/pgdata` остался полупустым, и entrypoint пропускает инициализацию. Остановите стек, удалите `infra/db/data/pgdata` и запустите заново — см. [Чистый старт и сброс данных](#чистый-старт-и-сброс-данных) |
 | `api` unhealthy, в логах `Missing S3 settings` | `S3_ENABLED=true` без ключей: возьмите свежий `backend/.env` из шаблона (ключи приходят из `infra/.env`) |
 | `/ask` → `502` | пустой или неверный `LLM_API_KEY` — заполните `backend/.env` и перезапустите `api` |
 | `/ask` → `503 LLM is not configured` | пустые `LLM_BASE_URL`/`LLM_MODEL` в `backend/.env` |

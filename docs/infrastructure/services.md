@@ -22,7 +22,7 @@
 | Порт | не публикуется на хост; доступен внутри сети как `db:5432` |
 | Данные | `infra/db/data/pgdata:/var/lib/postgresql/data` |
 | Init | `infra/db/init:/docker-entrypoint-initdb.d:ro` |
-| Healthcheck | `pg_isready -U $POSTGRES_USER -d $POSTGRES_DB`, interval 5 s, timeout 5 s, retries 10 |
+| Healthcheck | `psql -U $POSTGRES_USER -d $POSTGRES_DB -tAc 'select 1'`, interval 5 s, timeout 5 s, retries 10 |
 | Restart | `unless-stopped` |
 
 Переменные: `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` (из

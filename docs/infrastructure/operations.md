@@ -89,8 +89,8 @@ curl.exe "http://localhost:8000/api/v1/enterprises/acme/knowledge/documents?limi
 # frontend
 curl.exe -I http://localhost:3000/
 
-# PostgreSQL
-docker compose exec db pg_isready -U postgres -d hackathon
+# PostgreSQL (psql, а не pg_isready: он не проверяет наличие БД)
+docker compose exec db psql -U postgres -d hackathon -tAc "select 1"
 
 # MinerU (если профиль включён)
 curl.exe http://localhost:8001/v1/health
