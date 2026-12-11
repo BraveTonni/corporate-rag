@@ -247,3 +247,5 @@ lib/      types · store · api · seed · text · search · answer · stages ·
 Проверено: `npm run build`, `npm run typecheck`, браузерные сценарии Playwright (ответ по Q3, честный отказ, переход по цитате в подсвеченный чанк, светлая/тёмная темы, мобильный вид и drawer) — ошибок консоли нет.
 
 Отложено осознанно: реальный бэкенд (контракт в [06-backend-contract.md](06-backend-contract.md)), PDF/DOCX-парсинг, авторизация, мультиколлекции, retrieval-плейграунд, оценка качества.
+
+Полная сверка с ТЗ хакатона, разрывы и план этапов 1–5 — в [08-compliance.md](08-compliance.md).
