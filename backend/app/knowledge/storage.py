@@ -230,7 +230,6 @@ class KnowledgeStorage:
             return None
         return candidate if candidate.is_dir() else None
 
-
     def extract_zip(
         self,
         document_id: int,

@@ -255,9 +255,7 @@ async def test_stream_emits_sources_tokens_and_done() -> None:
         _fragment(1, "монтаж оборудования", document_id=1, score=0.9),
         _fragment(2, "настройка оборудования", document_id=2, score=0.4),
     ]
-    llm = StreamingLLM(
-        ["Монтаж оборудования ", "описан в [1] ", "и настройка в [2]."]
-    )
+    llm = StreamingLLM(["Монтаж оборудования ", "описан в [1] ", "и настройка в [2]."])
     service = _service(llm, fragments)
 
     # Act

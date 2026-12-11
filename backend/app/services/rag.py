@@ -163,12 +163,15 @@ class RagService:
             yield "sources", {"sources": []}
             yield "phase", {"phase": "generating"}
             yield "token", {"delta": NO_CONTEXT_ANSWER}
-            yield "done", {
-                "model": None,
-                "insufficient": True,
-                "documents_used": 0,
-                "retrieved_chunks": 0,
-            }
+            yield (
+                "done",
+                {
+                    "model": None,
+                    "insufficient": True,
+                    "documents_used": 0,
+                    "retrieved_chunks": 0,
+                },
+            )
             return
 
         if not self._llm.is_configured:
@@ -216,12 +219,15 @@ class RagService:
             elif buffer:
                 yield "token", {"delta": buffer}
 
-        yield "done", {
-            "model": self._model,
-            "insufficient": insufficient,
-            "documents_used": len({source.document_id for source in sources}),
-            "retrieved_chunks": len(fragments),
-        }
+        yield (
+            "done",
+            {
+                "model": self._model,
+                "insufficient": insufficient,
+                "documents_used": len({source.document_id for source in sources}),
+                "retrieved_chunks": len(fragments),
+            },
+        )
 
 
 def _build_context(fragments: list[RetrievedFragment]) -> tuple[str, list[RetrievedFragment]]:

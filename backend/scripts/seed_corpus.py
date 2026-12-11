@@ -73,9 +73,7 @@ def main() -> int:
 
     assignment = load_assignment()
     files = sorted(
-        path.name
-        for path in EXTERNAL.iterdir()
-        if path.is_file() and path.name != ".gitkeep"
+        path.name for path in EXTERNAL.iterdir() if path.is_file() and path.name != ".gitkeep"
     )
     grouped: dict[str, list[str]] = {}
     for filename in files:

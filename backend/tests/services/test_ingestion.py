@@ -306,4 +306,3 @@ async def test_process_binary_document_reuses_precomputed_output(
         assert processed.processed_path is not None
         chunks = await KnowledgeRepository(session).list_chunks("acme", [document.id])
         assert "Текст из MinerU" in " ".join(chunk.content for chunk in chunks)
-

@@ -104,10 +104,7 @@ class KnowledgeRepository:
         if enterprise_id is not None:
             filters.append(KnowledgeDocument.enterprise_id == enterprise_id)
         statement = (
-            select(KnowledgeDocument)
-            .where(*filters)
-            .order_by(KnowledgeDocument.id)
-            .limit(limit)
+            select(KnowledgeDocument).where(*filters).order_by(KnowledgeDocument.id).limit(limit)
         )
         return (await self._session.scalars(statement)).all()
 

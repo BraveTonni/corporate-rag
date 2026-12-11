@@ -397,4 +397,3 @@ async def test_stream_transport_error_raises_llm_error() -> None:
 
     # Assert
     assert str(excinfo.value) == "LLM request failed"
-
