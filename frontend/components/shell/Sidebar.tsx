@@ -1,10 +1,11 @@
 "use client";
 
 import { Button, ScrollShadow, Separator, cn } from "@heroui/react";
-import { Database, MessageSquare, Plus, Settings, Sparkles, Trash2 } from "lucide-react";
+import { Database, MessageSquare, Plus, Settings, Trash2 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { plural } from "@/lib/format";
 import { scopeLabel } from "@/lib/scope";
+import { Mark } from "@/components/brand/Mark";
 import { NavItem } from "./NavItem";
 
 type Props = {
@@ -18,11 +19,9 @@ export function Sidebar({ onNavigate }: Props) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-14 shrink-0 items-center gap-2.5 px-4">
-        <div className="grid size-8 place-items-center rounded-lg bg-accent text-accent-foreground">
-          <Sparkles className="size-4" />
-        </div>
+        <Mark className="size-6 shrink-0 text-accent" />
         <div className="min-w-0">
-          <div className="truncate text-sm leading-tight font-semibold">RAG Studio</div>
+          <div className="truncate text-sm leading-tight font-semibold tracking-tight">RAG Studio</div>
           <div className="truncate text-[11px] leading-tight text-muted">{scopeLabel(scope)}</div>
         </div>
       </div>
