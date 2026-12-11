@@ -1,6 +1,7 @@
-"""Shared test fixtures with an isolated in-memory database."""
+"""Shared fixtures with an isolated in-memory database and knowledge storage."""
 
 from collections.abc import AsyncIterator
+from pathlib import Path
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -10,11 +11,13 @@ from sqlalchemy.pool import StaticPool
 from app import models  # noqa: F401  # Registers ORM models on Base.metadata.
 from app.db.base import Base
 from app.db.session import get_session
+from app.knowledge.storage import KnowledgeStorage
 from app.main import app
 
 
 @pytest.fixture
 async def session_factory() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
+    """Yield a session factory bound to a fresh in-memory SQLite database."""
     engine = create_async_engine(
         "sqlite+aiosqlite://",
         connect_args={"check_same_thread": False},
@@ -29,7 +32,17 @@ async def session_factory() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
 
 
 @pytest.fixture
+def storage(tmp_path: Path) -> KnowledgeStorage:
+    """Yield an isolated knowledge storage rooted in a temporary directory."""
+    knowledge_storage = KnowledgeStorage(tmp_path / "knowledge")
+    knowledge_storage.ensure_layout()
+    return knowledge_storage
+
+
+@pytest.fixture
 async def client(session_factory: async_sessionmaker[AsyncSession]) -> AsyncIterator[AsyncClient]:
+    """Yield an HTTP client with the database session dependency overridden."""
+
     async def override_get_session() -> AsyncIterator[AsyncSession]:
         async with session_factory() as session:
             yield session

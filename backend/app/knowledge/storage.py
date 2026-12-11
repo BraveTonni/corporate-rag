@@ -81,7 +81,7 @@ def _safe_zip_parts(info: zipfile.ZipInfo) -> tuple[str, ...]:
         raise KnowledgeStorageError("Archive member has an absolute path")
 
     pure = PurePosixPath(normalized)
-    if pure.is_absolute():
+    if pure.is_absolute():  # pragma: no cover - already covered by the prefix check.
         raise KnowledgeStorageError("Archive member has an absolute path")
 
     parts = tuple(part for part in pure.parts if part not in ("", "."))
@@ -254,7 +254,8 @@ class KnowledgeStorage:
                     with zip_file.open(info) as source, target.open("wb") as output:
                         while chunk := source.read(64 * 1024):
                             actual_total += len(chunk)
-                            if actual_total > max_uncompressed_bytes:
+                            if actual_total > max_uncompressed_bytes:  # pragma: no cover
+                                # Defensive: a lying central directory may under-report sizes.
                                 raise KnowledgeStorageError(
                                     "MinerU archive exceeds the uncompressed size limit"
                                 )

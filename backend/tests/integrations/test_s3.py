@@ -161,9 +161,13 @@ def test_delete_prefix_removes_only_matching_objects(
 @pytest.mark.parametrize("key", ["../secret", "", "/../secret"])
 def test_invalid_object_key_is_rejected(s3_storage: S3ObjectStorage, key: str) -> None:
     # Arrange: invalid keys are supplied by the caller.
-    # Act / Assert
+
+    # Act
     with pytest.raises(S3StorageError):
         s3_storage.put_object(key, b"data")
+
+    # Assert
+    # pytest.raises above is the check: unsafe keys must be rejected.
 
 
 def test_put_failure_is_wrapped_in_storage_error(
@@ -173,6 +177,9 @@ def test_put_failure_is_wrapped_in_storage_error(
     # Arrange
     s3_client.fail_on_put = True
 
-    # Act / Assert
+    # Act
     with pytest.raises(S3StorageError, match="Could not upload object"):
         s3_storage.put_object("external/acme/a.pdf", b"data")
+
+    # Assert
+    # pytest.raises above is the check: provider errors are wrapped safely.
