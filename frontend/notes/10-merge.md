@@ -8,7 +8,7 @@
 
 | Параметр | Значение |
 |---|---|
-| Базовая ветка | `backend` (коммит `424d4cc scaffold: base structure`) |
+| Базовая ветка | `origin/backend` (коммит `2e1ef93`) — бэкенд уже реализован: FastAPI, MinerU, S3, BM25, DeepSeek |
 | Рабочая ветка | `feat/rag-frontend` |
 | Что меняет | только `frontend/**` и `.github/workflows/frontend.yml` |
 | Что не трогает | `backend/**` — ноль изменений, конфликтов с бэкендом нет |
@@ -34,17 +34,17 @@ npm run build
 
 ## 3. Слияние
 
-Рекомендуемая стратегия — **merge commit** (история фронтенда и бэкенда сохраняется, проще откатить):
+Ветка перебазирована на `origin/backend` (`2e1ef93`), поэтому слияние — **fast-forward**, без merge-коммита и конфликтов:
 
 ```powershell
 git fetch origin
 git switch backend
 git pull --ff-only origin backend
-git merge --no-ff feat/rag-frontend -m "merge(frontend): rag qa prototype"
+git merge --ff-only feat/rag-frontend
 git push origin backend
 ```
 
-Либо через Pull Request: `feat/rag-frontend` → `backend`, ревью, «Merge pull request» (без squash, чтобы сохранить атомарные коммиты фронтенда).
+Либо через Pull Request: `feat/rag-frontend` → `backend`, ревью, «Merge pull request» (fast-forward, атомарные коммиты фронтенда сохраняются). После появления новых коммитов в `backend` повторить `git fetch origin && git rebase origin/backend` и перепрогнать `npm run check`.
 
 Так как бэкенд-ветка — предок, конфликтов быть не должно. Потенциальные точки только если бэкенд позже добавит корневые файлы:
 
