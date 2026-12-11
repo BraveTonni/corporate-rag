@@ -9,7 +9,7 @@ const STEPS: { phase: Phase; label: string; icon: typeof Search }[] = [
   { phase: "generating", label: "Печатаю ответ", icon: PenLine },
 ];
 
-export function StatusLine({ phase }: { phase?: Phase }) {
+export function StatusLine({ phase }: { phase?: Phase | undefined }) {
   const active = STEPS.findIndex((step) => step.phase === phase);
 
   return (

@@ -15,7 +15,13 @@ function match(settings: Settings): Key | null {
   return null;
 }
 
-export function PresetPicker({ settings, onApply }: { settings: Settings; onApply: (settings: Pick<Settings, "topK" | "threshold" | "rerank">) => void }) {
+export function PresetPicker({
+  settings,
+  onApply,
+}: {
+  settings: Settings;
+  onApply: (settings: Pick<Settings, "topK" | "threshold" | "rerank">) => void;
+}) {
   const current = match(settings);
 
   return (

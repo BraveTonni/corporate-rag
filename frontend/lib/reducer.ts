@@ -67,11 +67,17 @@ export function reducer(state: State, action: Action): State {
     case "thread/clear":
       return { ...state, threads: [], activeId: null };
     case "message/add":
-      return patchThread(state, action.threadId, (thread) => ({ ...thread, messages: [...thread.messages, action.message] }));
+      return patchThread(state, action.threadId, (thread) => ({
+        ...thread,
+        messages: [...thread.messages, action.message],
+      }));
     case "message/patch":
       return patchMessage(state, action.threadId, action.id, (message) => ({ ...message, ...action.patch }));
     case "message/append":
-      return patchMessage(state, action.threadId, action.id, (message) => ({ ...message, text: message.text + action.delta }));
+      return patchMessage(state, action.threadId, action.id, (message) => ({
+        ...message,
+        text: message.text + action.delta,
+      }));
     case "doc/add":
       return { ...state, docs: [action.doc, ...state.docs] };
     case "doc/patch":

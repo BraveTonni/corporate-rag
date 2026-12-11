@@ -34,7 +34,12 @@ export function MessageList({ messages, onAsk, onRate, onRetry }: Props) {
     );
   }
 
-  const announce = last?.status === "streaming" ? "Ассистент готовит ответ" : last?.role === "assistant" ? `Ответ готов, источников: ${last.cites.length}` : "";
+  const announce =
+    last?.status === "streaming"
+      ? "Ассистент готовит ответ"
+      : last?.role === "assistant"
+        ? `Ответ готов, источников: ${last.cites.length}`
+        : "";
 
   return (
     <div

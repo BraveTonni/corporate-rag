@@ -21,7 +21,7 @@ function mark(sentence: string, n: number): string {
   return `${core}${punct}[${n}]`;
 }
 
-export function compose(question: string, result: SearchResult, settings: Settings): Answer {
+export function compose(question: string, result: SearchResult): Answer {
   const { hits, nearMiss, maxScore } = result;
 
   if (!hits.length) {
@@ -51,7 +51,16 @@ export function compose(question: string, result: SearchResult, settings: Settin
     };
   }
 
-  const first = hits[0];
+  const [first] = hits;
+  if (!first) {
+    return {
+      text: "В загруженных документах нет ответа на этот вопрос.",
+      cites: [],
+      abstained: true,
+      reason: "no_relevant_chunks",
+      maxScore,
+    };
+  }
   return { text: `${clip(first.snippet, 220)} [${first.n}].`, cites: hits, abstained: false, maxScore };
 }
 

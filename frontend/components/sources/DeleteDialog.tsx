@@ -25,8 +25,8 @@ export function DeleteDialog({ doc, onClose, onConfirm }: Props) {
               <AlertDialog.Heading>Удалить документ?</AlertDialog.Heading>
             </AlertDialog.Header>
             <AlertDialog.Body>
-              «{doc?.name}» исчезнет из базы знаний, ответы перестанут ссылаться на него. Цитаты в старых диалогах останутся, но
-              откроются как удалённый источник.
+              «{doc?.name}» исчезнет из базы знаний, ответы перестанут ссылаться на него. Цитаты в старых диалогах
+              останутся, но откроются как удалённый источник.
             </AlertDialog.Body>
             <AlertDialog.Footer>
               <Button slot="close" variant="tertiary">

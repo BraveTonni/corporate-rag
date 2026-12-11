@@ -67,7 +67,14 @@ function restore(): State | null {
 
 function persist(state: State): void {
   const docs = state.docs.filter((doc) => !doc.id.startsWith("seed_"));
-  const payload = { docs, threads: state.threads, activeId: state.activeId, settings: state.settings, scope: state.scope, theme: state.theme };
+  const payload = {
+    docs,
+    threads: state.threads,
+    activeId: state.activeId,
+    settings: state.settings,
+    scope: state.scope,
+    theme: state.theme,
+  };
   localStorage.setItem(KEY, JSON.stringify(payload));
 }
 
@@ -75,7 +82,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState, (base) => ({ ...base, theme: readTheme() }));
   const stateRef = useRef(state);
   const abort = useRef<AbortController | null>(null);
-  stateRef.current = state;
+
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
 
   useEffect(() => {
     const saved = restore();
@@ -93,37 +103,45 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const mode = state.theme === "system" ? (system ? "dark" : "light") : state.theme;
     root.classList.remove("light", "dark");
     root.classList.add(mode);
-    root.dataset.theme = mode;
+    root.dataset["theme"] = mode;
     localStorage.setItem(THEME_KEY, state.theme);
   }, [state.theme]);
 
-  const generate = useCallback(async (threadId: string, messageId: string, answer: Answer, settings: Settings, latency: number) => {
-    const controller = new AbortController();
-    abort.current = controller;
-    try {
-      for await (const event of stream(answer, settings, latency, controller.signal)) {
-        if (event.kind === "phase") {
-          dispatch({ type: "message/patch", threadId, id: messageId, patch: { phase: event.phase } });
-        } else if (event.kind === "cites") {
-          dispatch({ type: "message/patch", threadId, id: messageId, patch: { cites: event.cites } });
-        } else if (event.kind === "token") {
-          dispatch({ type: "message/append", threadId, id: messageId, delta: event.delta });
-        } else {
-          dispatch({
-            type: "message/patch",
-            threadId,
-            id: messageId,
-            patch: { status: answer.abstained ? "abstained" : "done", phase: undefined, meta: event.meta },
-          });
+  const generate = useCallback(
+    async (threadId: string, messageId: string, answer: Answer, settings: Settings, latency: number) => {
+      const controller = new AbortController();
+      abort.current = controller;
+      try {
+        for await (const event of stream(answer, settings, latency, controller.signal)) {
+          if (event.kind === "phase") {
+            dispatch({ type: "message/patch", threadId, id: messageId, patch: { phase: event.phase } });
+          } else if (event.kind === "cites") {
+            dispatch({ type: "message/patch", threadId, id: messageId, patch: { cites: event.cites } });
+          } else if (event.kind === "token") {
+            dispatch({ type: "message/append", threadId, id: messageId, delta: event.delta });
+          } else {
+            dispatch({
+              type: "message/patch",
+              threadId,
+              id: messageId,
+              patch: { status: answer.abstained ? "abstained" : "done", phase: undefined, meta: event.meta },
+            });
+          }
         }
+      } catch (error) {
+        const stopped = error instanceof DOMException && error.name === "AbortError";
+        dispatch({
+          type: "message/patch",
+          threadId,
+          id: messageId,
+          patch: { status: stopped ? "stopped" : "error", phase: undefined },
+        });
+      } finally {
+        if (abort.current === controller) abort.current = null;
       }
-    } catch (error) {
-      const stopped = error instanceof DOMException && error.name === "AbortError";
-      dispatch({ type: "message/patch", threadId, id: messageId, patch: { status: stopped ? "stopped" : "error", phase: undefined } });
-    } finally {
-      if (abort.current === controller) abort.current = null;
-    }
-  }, []);
+    },
+    [],
+  );
 
   const ask = useCallback(
     (question: string) => {
@@ -132,12 +150,40 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const current = stateRef.current;
       const threadId = current.activeId ?? shortId("t");
       if (!current.activeId) {
-        const thread: Thread = { id: threadId, title: title(value, 46), messages: [], createdAt: new Date().toISOString() };
+        const thread: Thread = {
+          id: threadId,
+          title: title(value, 46),
+          messages: [],
+          createdAt: new Date().toISOString(),
+        };
         dispatch({ type: "thread/new", thread });
       }
-      dispatch({ type: "message/add", threadId, message: { id: shortId("m"), role: "user", text: value, cites: [], status: "done", createdAt: new Date().toISOString() } });
+      dispatch({
+        type: "message/add",
+        threadId,
+        message: {
+          id: shortId("m"),
+          role: "user",
+          text: value,
+          cites: [],
+          status: "done",
+          createdAt: new Date().toISOString(),
+        },
+      });
       const messageId = shortId("m");
-      dispatch({ type: "message/add", threadId, message: { id: messageId, role: "assistant", text: "", cites: [], status: "streaming", phase: "retrieving", createdAt: new Date().toISOString() } });
+      dispatch({
+        type: "message/add",
+        threadId,
+        message: {
+          id: messageId,
+          role: "assistant",
+          text: "",
+          cites: [],
+          status: "streaming",
+          phase: "retrieving",
+          createdAt: new Date().toISOString(),
+        },
+      });
       const started = performance.now();
       const answer = query(inScope(current.docs, current.scope), value, current.settings);
       void generate(threadId, messageId, answer, current.settings, Math.round(performance.now() - started));
@@ -153,9 +199,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const thread = current.threads.find((item) => item.id === current.activeId);
       if (!thread) return;
       const at = thread.messages.findIndex((message) => message.id === messageId);
-      const question = thread.messages.slice(0, at).reverse().find((message) => message.role === "user")?.text;
+      const question = thread.messages
+        .slice(0, at)
+        .reverse()
+        .find((message) => message.role === "user")?.text;
       if (!question) return;
-      dispatch({ type: "message/patch", threadId: thread.id, id: messageId, patch: { text: "", cites: [], status: "streaming", phase: "retrieving", meta: undefined } });
+      dispatch({
+        type: "message/patch",
+        threadId: thread.id,
+        id: messageId,
+        patch: { text: "", cites: [], status: "streaming", phase: "retrieving", meta: undefined },
+      });
       const started = performance.now();
       const answer = query(inScope(current.docs, current.scope), question, current.settings);
       void generate(thread.id, messageId, answer, current.settings, Math.round(performance.now() - started));
@@ -172,13 +226,39 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     dispatch({ type: "message/patch", threadId: thread.id, id: messageId, patch: { feedback: next } });
   }, []);
 
-  const ingest = useMemo(() => createIngest(dispatch, stateRef), []);
+  const ingest = useMemo(() => createIngest(dispatch), [dispatch]);
+
+  const upload = useCallback(
+    (files: File[], enterpriseId: string) => ingest.upload(files, enterpriseId, stateRef.current.settings),
+    [ingest],
+  );
+  const reindex = useCallback(
+    async (docId: string) => {
+      const doc = stateRef.current.docs.find((item) => item.id === docId);
+      if (doc) await ingest.reindex(doc, stateRef.current.settings);
+    },
+    [ingest],
+  );
+  const removeDoc = useCallback(
+    (docId: string) => {
+      const doc = stateRef.current.docs.find((item) => item.id === docId);
+      if (doc) ingest.removeDoc(doc);
+    },
+    [ingest],
+  );
+  const clearDocs = useCallback(
+    () => ingest.clearDocs(stateRef.current.docs.filter((doc) => !doc.id.startsWith("seed_")).length),
+    [ingest],
+  );
 
   const newThread = useCallback(() => {
     const current = stateRef.current;
     const active = current.threads.find((item) => item.id === current.activeId);
     if (active && active.messages.length === 0) return;
-    dispatch({ type: "thread/new", thread: { id: shortId("t"), title: "Новый чат", messages: [], createdAt: new Date().toISOString() } });
+    dispatch({
+      type: "thread/new",
+      thread: { id: shortId("t"), title: "Новый чат", messages: [], createdAt: new Date().toISOString() },
+    });
   }, []);
 
   const openThread = useCallback((id: string) => dispatch({ type: "thread/open", id }), []);
@@ -197,10 +277,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       stop,
       retry,
       rate,
-      upload: ingest.upload,
-      reindex: ingest.reindex,
-      removeDoc: ingest.removeDoc,
-      clearDocs: ingest.clearDocs,
+      upload,
+      reindex,
+      removeDoc,
+      clearDocs,
       update,
       setScope,
       setTheme,
@@ -209,7 +289,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       removeThread,
       clearHistory,
     }),
-    [state, ask, stop, retry, rate, ingest, update, setScope, setTheme, newThread, openThread, removeThread, clearHistory],
+    [
+      state,
+      ask,
+      stop,
+      retry,
+      rate,
+      upload,
+      reindex,
+      removeDoc,
+      clearDocs,
+      update,
+      setScope,
+      setTheme,
+      newThread,
+      openThread,
+      removeThread,
+      clearHistory,
+    ],
   );
 
   return <Context.Provider value={value}>{children}</Context.Provider>;

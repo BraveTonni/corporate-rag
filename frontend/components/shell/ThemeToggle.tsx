@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Button, Tooltip } from "@heroui/react";
 import { Monitor, Moon, Sun } from "lucide-react";
+import { useHydrated } from "@/hooks/useHydrated";
 import { useStore } from "@/lib/store";
 
 const ORDER = ["light", "dark", "system"] as const;
@@ -10,15 +10,13 @@ const LABEL = { light: "Светлая тема", dark: "Тёмная тема",
 
 export function ThemeToggle() {
   const { theme, setTheme } = useStore();
-  const [mounted, setMounted] = useState(false);
+  const hydrated = useHydrated();
 
-  useEffect(() => setMounted(true), []);
-
-  const current = mounted ? theme : "dark";
+  const current = hydrated ? theme : "dark";
   const Icon = current === "light" ? Sun : current === "system" ? Monitor : Moon;
 
   const cycle = () => {
-    setTheme(ORDER[(ORDER.indexOf(theme) + 1) % ORDER.length]);
+    setTheme(ORDER[(ORDER.indexOf(theme) + 1) % ORDER.length] ?? "dark");
   };
 
   return (

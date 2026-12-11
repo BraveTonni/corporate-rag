@@ -9,7 +9,7 @@ type Props = {
   href: string;
   label: string;
   icon: LucideIcon;
-  onNavigate?: () => void;
+  onNavigate?: (() => void) | undefined;
 };
 
 export function NavItem({ href, label, icon: Icon, onNavigate }: Props) {
@@ -19,8 +19,8 @@ export function NavItem({ href, label, icon: Icon, onNavigate }: Props) {
   return (
     <Link
       href={href}
-      onClick={onNavigate}
-      aria-current={active ? "page" : undefined}
+      {...(onNavigate ? { onClick: onNavigate } : {})}
+      aria-current={active ? "page" : false}
       className={cn(
         "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors",
         "focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none",

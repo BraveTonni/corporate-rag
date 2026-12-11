@@ -15,10 +15,14 @@ export function StatusBadge({ status, progress }: { status: DocStatus; progress?
   const Icon = item.icon;
 
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-medium ${item.className}`}>
+    <span
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-medium ${item.className}`}
+    >
       <Icon className={status === "processing" ? "size-3 animate-spin" : "size-3"} />
       {item.label}
-      {status === "processing" && progress !== undefined ? <span className="tabular-nums">{percent(progress / 100)}</span> : null}
+      {status === "processing" && progress !== undefined ? (
+        <span className="tabular-nums">{percent(progress / 100)}</span>
+      ) : null}
     </span>
   );
 }

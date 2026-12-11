@@ -55,7 +55,9 @@ export function ChatView() {
       <section className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-3 md:px-4">
           <h1 className="truncate text-sm font-medium">{active?.title ?? "Новый чат"}</h1>
-          <span className="hidden shrink-0 rounded-md bg-subtle px-1.5 py-0.5 text-[11px] text-muted sm:inline">{scopeLabel(scope)}</span>
+          <span className="hidden shrink-0 rounded-md bg-subtle px-1.5 py-0.5 text-[11px] text-muted sm:inline">
+            {scopeLabel(scope)}
+          </span>
           <div className="ml-auto flex items-center gap-1">
             <Tooltip>
               <Tooltip.Trigger>
