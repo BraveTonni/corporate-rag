@@ -12,7 +12,7 @@ SQLite, временный каталог `knowledge/`, подмена внеш�
 | --- | --- |
 | `pytest` | `pyproject.toml`: `testpaths = ["tests"]`, `pythonpath = ["."]`, `asyncio_mode = "auto"`, `asyncio_default_fixture_loop_scope = "function"`, `addopts = "-q"` |
 | `pytest-asyncio` | async-тесты без явных маркеров в большинстве файлов |
-| `pytest-cov` | добавлен в dev-зависимости (`>=7.1.0`); coverage-конфиг, порог и CI-команда не заданы |
+| `pytest-cov` | dev-зависимость; `[tool.coverage]` в `pyproject.toml`, `core = "sysmon"`, порог 100%, CI-гейт `--cov-fail-under=100` |
 | `httpx` | `AsyncClient` + `ASGITransport(app=app)` — запросы к приложению без сети |
 | `pyright` | `include = ["app"]`, `typeCheckingMode = "strict"`, Python 3.13 |
 | `ruff` | line-length 100, правила `E`, `W`, `F`, `I`, `B`, `UP`, `E501`; `ruff format` |
@@ -27,16 +27,14 @@ SQLite, временный каталог `knowledge/`, подмена внеш�
 ```powershell
 cd backend
 uv sync
-uv run pytest
+uv run pytest --cov=app --cov-report=term-missing --cov-fail-under=100
 uv run pyright
 uv run ruff check .
 uv run ruff format --check .
 ```
 
-В CI (`.github/workflows/backend-ci.yml`) выполняются те же команды в job
-`quality` после `uv sync --frozen`; coverage в CI не запускается. Фактический
-результат последнего запуска в этой документации не подтверждён; см.
-[../ci-cd.md](../ci-cd.md).
+В CI (`.github/workflows/backend-ci.yml`) те же команды выполняются в job
+`quality` после `uv sync --frozen`; coverage-гейт — **100%**.
 
 ---
 
@@ -55,9 +53,9 @@ uv run ruff format --check .
 
 - `storage` — `KnowledgeStorage(tmp_path / "knowledge")`, не трогает реальный
   `backend/knowledge/`;
-- фейки `FakeLLM`, `FailingLLM`, `TimeoutLLM`, `UpstreamErrorLLM`, `FakeS3`;
-- в `test_knowledge_ingestion_helpers.py` — `httpx.MockTransport` для MinerU и
-  временные каталоги;
+- фейки и хелперы в `tests/support.py`: `FakeLLM`, `FailingLLM`, `TimeoutLLM`,
+  `UpstreamErrorLLM`, `NotConfiguredLLM`, `FakeS3`, `FakeMinerU`, `make_archive`,
+  `build_chunk`, `add_document_with_chunks`;
 - `monkeypatch` подменяет фоновую задачу и лимит загрузки.
 
 Реальный `backend/knowledge/external` и `backend/knowledge/processed` тестами не
@@ -70,7 +68,7 @@ uv run ruff format --check .
 Каждый тест пишется по принципу **Arrange → Act → Assert**; в теле явно
 разделяются блоки комментариями, если тест длиннее нескольких строк.
 
-Пример из `tests/test_health.py`:
+Пример из `tests/api/test_health.py`:
 
 ```python
 async def test_health(client: AsyncClient) -> None:
@@ -94,19 +92,19 @@ async def test_health(client: AsyncClient) -> None:
 
 ## 5. Что покрыто
 
-Всего на коммите `648da1a` — **80 test-функций** (parametrize добавляет
-дополнительные кейсы).
+На ветке `main` — **299 тестов** (298 passed, 1 platform-skip на Windows:
+symlink-сценарий), **100% строк `app/`** (`1670 stmts`, `0 miss`). Тесты
+разложены по слоям:
 
-| Файл | Кол-во | Что проверяет |
-| --- | --- | --- |
-| `test_health.py` | 2 | smoke `/health`, `/` |
-| `test_system_contract.py` | 2 | точный JSON-контракт `/health` и `/` |
-| `test_knowledge_api.py` | 17 | upload (201, дубликат 409, S3 502, лимит 413), sync, изоляция предприятий, поиск по нескольким документам, `/ask` без контекста (LLM не вызывается), несколько документов, `insufficient`, `502/504`, 404, 422, `process` 202, delete 204 + каскад, границы id |
-| `test_knowledge_ingestion.py` | 4 | обработка создаёт чанки, S3-архив, восстановление исходника из S3, failed-статус |
-| `test_knowledge_ingestion_helpers.py` | 32 | санитизация имён, path traversal, symlink, лимиты ZIP, parser structured/content_list/markdown, chunking, MinerU-флоу через `MockTransport`, таймауты, безопасные ошибки |
-| `test_knowledge_search.py` | 8 | токенизация ru/en, ранжирование, стоп-слова, пустой корпус, tie-break, limit, mixed-language |
-| `test_llm_client.py` | 9 | OpenAI payload, отсутствие `Authorization` без ключа, not configured, timeout, HTTP-ошибка без тела, невалидный JSON/choices/content, URL без дублирования `/chat/completions` |
-| `test_s3_storage.py` | 6 | создание bucket, идемпотентность, put/get, delete prefix, невалидный ключ, обёртка ошибок |
+| Каталог | Что проверяет |
+| --- | --- |
+| `tests/api/` | health, JSON-контракт, knowledge upload/list/get/delete/sync/process/search/ask, 201/202/204/400/404/409/413/422/502/503, deps |
+| `tests/services/` | upload/sync/S3-fallback/delete, ingestion success/failure/restore, jobs, RAG (no-context/unconfigured/timeout/upstream/insufficient/truncation), retrieval (filters/caps/score) |
+| `tests/repositories/` | все фильтры, пагинация, replace/delete/count, пустые `document_ids` |
+| `tests/integrations/` | LLM (payload, timeout, HTTP/malformed JSON), MinerU (create/upload/poll/download, sanitization, errors), S3 (bucket, pagination, boto errors) |
+| `tests/knowledge/` | parser (structured/content_list/markdown fallback), chunking, BM25 search, storage (path traversal, ZIP limits, symlink, cleanup) |
+| `tests/core/` | config validators/cache, logging, exceptions |
+| `tests/system/` | lifespan с S3 и без, init_db, session/dispose, create_app |
 
 Проверяемые инварианты:
 
@@ -116,7 +114,8 @@ async def test_health(client: AsyncClient) -> None:
 - `404`, `409`, `413`, `422`, `502`, `503`, `504`;
 - path traversal и symlink в ZIP;
 - безопасные сообщения об ошибках без утечки URL/ключей;
-- стабильность контракта `/health` и `/`.
+- стабильность контракта `/health` и `/`;
+- 100% строк `app/` под coverage-гейтом.
 
 ---
 
@@ -130,7 +129,6 @@ async def test_health(client: AsyncClient) -> None:
 | Конкурентность и гонки | нет нагрузочных и многопоточных тестов |
 | Аутентификация/авторизация | отсутствует в коде |
 | Frontend | отдельного набора тестов нет; см. [../frontend/README.md](../frontend/README.md) |
-| Покрытие (coverage) | `pytest-cov` добавлен в dev-зависимости, но порог покрытия не задан, конфигурации нет, CI coverage не запускает |
 | Линт/типы frontend | проверки frontend — в отдельном CI workflow |
 
 ---
@@ -169,8 +167,6 @@ async def test_health(client: AsyncClient) -> None:
 
 ## 9. Требует уточнения
 
-- Заявленное в README «покрытие» не измеряется: `pytest-cov` установлен, но
-  конфигурации coverage, порога и команды в CI нет.
 - `pyright` не проверяет `tests/`, поэтому типы в тестах контролируются только
   pytest/ruff.
 - Тесты не проверяют поведение на PostgreSQL, который используется в Docker.
