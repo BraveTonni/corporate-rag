@@ -100,6 +100,11 @@ updates:
       time: "06:00"
       timezone: "Etc/UTC"
     open-pull-requests-limit: 5
+    ignore:
+      # typescript >=6 conflicts with eslint-config-next@16 (peer <6.1.0);
+      # revisit when eslint-config-next ships a compatible peer range.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
     groups:
       frontend-npm:
         patterns: ["*"]
